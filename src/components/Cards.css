@@ -1,11 +1,5 @@
-/* The cards section of the dashboard: the list, one card, and the form shared
-   by adding and editing. One stylesheet for the three components because they
-   are one region of one screen — splitting them into three files would mean
-   three places to look for the spacing that holds them together.
-
-   Same rule as everywhere else in this app: no hex codes, no raw pixels.
-   Anything not literally on the scale is written as a multiple of a token so it
-   moves when the scale does. */
+/* The cards section: list, card, and the shared add/edit form. See
+   docs/NOTES.md#n076. */
 
 /* ---------------------------------------------------------------------------
    The section
@@ -34,15 +28,6 @@
   line-height: var(--leading-h1);
   font-weight: 700;
 }
-
-/* Adding a card, retrying a failed request, editing and deleting a row are all
-   .button .button--secondary from styles/controls.css — the quiet outlined pill
-   the whole app uses for an action it offers rather than urges. There is
-   nothing to add here for any of them: the classes carry the shape, the colour
-   and the states, and none of these three needs positioning of its own.
-
-   The accent fill is kept for the empty state's invitation and for the form's
-   submit, which are the moments something actually happens. */
 
 /* ---------------------------------------------------------------------------
    Loading and error
@@ -103,11 +88,7 @@
   font-size: var(--text-label);
 }
 
-/* The one place an empty screen offers, so it gets .button--primary rather than
-   the quiet pill — there is nothing else here for it to compete with. All this
-   adds is the space above it: the invitation and its action are one block, and
-   the gap the column gives every child is not quite enough to make the button
-   read as the end of the sentence above rather than as the next line of it. */
+/* The empty state's single action gets the primary button. */
 .cards__empty-action {
   margin-top: var(--space-2);
 }
@@ -162,24 +143,8 @@
   min-width: 0;
 }
 
-/* ---------------------------------------------------------------------------
-   The payoff rank, heat-coded by APR
-   ---------------------------------------------------------------------------
-
-   One badge carrying two things: the number is where this card sits in the
-   selected payoff order, and the warmth is where its APR sits among every card
-   the person holds. See the note in CardList.jsx on why those are two facts and
-   not one — under snowball they deliberately disagree.
-
-   --heat arrives from the component as a bare fraction, 0 for the mildest rate
-   on the account and 1 for the worst. Turning it into a colour happens here,
-   for the same reason the utilisation bar's width does: the component's job
-   ends at the ratio, and a stylesheet is the thing that draws.
-
-   No new colour. --debt at varying strength, which is the token for money owed
-   and exactly what a rate is a measure of — mixing toward transparent rather
-   than toward a second hue means a cool card is less of the same statement, not
-   a different one. */
+/* Rank badge, heat-tinted by APR relative to the user's other cards. See
+   docs/NOTES.md#n079. */
 
 .card__rank {
   /* The default, used when the component passes no heat because the APR could
@@ -187,20 +152,8 @@
      earned. */
   --heat: 0;
 
-  /* The band the heat is drawn across, as a share of --debt.
-
-     Neither end is an extreme, and both ends are chosen by contrast rather than
-     by taste. The floor is not 0 because the mildest rate on the account is
-     still a rate, and a badge mixed all the way to transparent would read as an
-     empty circle rather than a cool one. The ceiling is not 100% because the
-     rank sits on top of this in --text: at full --debt that pairing falls to
-     about 2.4:1, well under the 4.5:1 a small figure needs, and the number on
-     the hottest card — the one the whole feature exists to point at — would be
-     the hardest one to read. At 55% it stays above 5:1 on the card's surface.
-
-     The ring carries the rest of the range instead. Nothing is printed on it,
-     so it can run to full strength, and it is what makes the worst card read as
-     hot rather than merely warm. */
+  /* Heat range as a share of --debt; both ends picked by contrast. See
+     docs/NOTES.md#n080. */
   --heat-floor: 12%;
   --heat-span: 43%;
   --ring-floor: 24%;
@@ -241,12 +194,8 @@
   color: var(--text);
 }
 
-/* The rank in words, for assistive technology, which has no way to read a
-   position from a shade or a bare digit floating beside a heading. The digit
-   above is aria-hidden and this is announced instead — the same split the
-   bleed meter makes between its animated figure and its settled one, and the
-   same technique, which is why the values below are its constants rather than
-   design ones. */
+/* Visually hidden rank text for screen readers; the digit itself is aria-
+   hidden. */
 .card__rank-label {
   position: absolute;
   width: 1px;
@@ -270,16 +219,7 @@
 }
 
 .card__figures {
-  /* Two figures across on the dashboard's column width, four if the card is
-     ever given a wider one. auto-fit with a minimum column width does that
-     without a breakpoint: the browser fits as many columns as will hold their
-     contents and wraps the rest.
-
-     The minimum is set by the widest amount these columns have to hold, not by
-     the average one. numeric(12,2) goes into the millions, and a column sized
-     for "$1,250.40" breaks "$9,840,123.50" across two lines — which, in the
-     mono face, reads as two numbers rather than one. Wide enough for the worst
-     case is the only width that is right for all of them. */
+  /* auto-fit gives two or four figure columns without a breakpoint. */
   display: grid;
   grid-template-columns: repeat(
     auto-fit,
@@ -316,17 +256,8 @@
   overflow-wrap: anywhere;
 }
 
-/* The two toned figures. The balance is money owed, so it gets --debt: a burnt
-   orange rather than an alarm red, on purpose, because carrying a balance is an
-   ordinary state to be in, not an error.
-
-   Utilisation takes whichever of the two the threshold puts it on — over 30% is
-   --debt for the same reason the balance is, at or under is --progress, the
-   token for balances shrinking. It is the one figure on a card that can be good
-   news, and the only one that changes colour with its value.
-
-   Everything else stays in the ordinary text colour. Colouring every figure
-   would mean colouring none of them, since nothing would stand out. */
+/* Balance in --debt, utilisation in debt or progress by the shared
+   threshold. */
 .card__figure-value--debt {
   color: var(--debt);
 }
@@ -339,21 +270,7 @@
    The growing-balance flag
    --------------------------------------------------------------------------- */
 
-/* A badge on the card, sitting between its name and its figures — above the
-   numbers because it is a conclusion drawn from two of them, and reading it
-   after the fact it explains would be reading them in the wrong order.
-
-   The feedback tokens rather than --debt, which is what every other coloured
-   thing on this card uses. The distinction is the one tokens.css draws: the
-   balance beneath is money owed, an ordinary state; this is a warning that a
-   payment plan is not working, which is a different kind of statement and gets
-   a different colour, even though the two happen to resolve to the same hex
-   today.
-
-   The tint and hairline are what make it a badge rather than a red sentence.
-   Colour alone carrying a warning fails for anyone who cannot distinguish it,
-   which is why the message says the whole thing in words: the styling is
-   emphasis on a sentence that already stands on its own. */
+/* "Balance growing" sits above the figures it is a conclusion from. */
 .card__flag {
   display: flex;
   flex-direction: column;
@@ -410,15 +327,8 @@
   color: var(--text-secondary);
 }
 
-/* The one place a control needs a correction for the surface under it. The
-   confirmation sits on --surface-2, so a pill on the shared --surface-1 would
-   sink into it rather than reading as a button; both pills inside step up a
-   level. Position and context, which is what a component stylesheet is for —
-   the shape and the states still come from controls.css.
-
-   The hover has to be restated because this selector and .button--danger:hover
-   carry the same specificity and this file is imported later, so without it the
-   background above would win over the hover the shared rule defines. */
+/* The confirmation sits on surface-2, so its buttons step up a surface to
+   stay visible. */
 .card__confirm .button {
   background: var(--surface-raised);
 }
@@ -474,13 +384,7 @@
    fields add .input--mono on top of it. Only the date field needs anything
    further. */
 .card-form__input--date {
-  /* A date is a fixed-width value, so the field is sized to it rather than to
-     the form. Stretched across the full width it would read as the largest
-     input on screen while holding the smallest value on it.
-
-     No max-width on a narrow screen: below roughly this width the cap would
-     start fighting the form's own gutters, and the field should simply fill the
-     column like every other one. */
+  /* Sized to a date, not to the form. */
   max-width: 100%;
   width: calc(var(--space-9) * 2.5);
 }
@@ -491,12 +395,8 @@
 }
 
 .card-form__field-error {
-  /* Deliberately not the tinted panel used for server errors. A field message
-     sits directly under its input, where the panel's padding and border would
-     push the next field away and make one bad field reflow the whole form.
-     Colour is not carrying this alone either: aria-invalid and
-     aria-describedby in the JSX are what tie the message to the input for
-     anyone who cannot see the red. */
+  /* Field errors are plain text under the input, not the tinted panel used
+     for server errors. */
   color: var(--danger);
   font-size: var(--text-caption);
 }
@@ -510,11 +410,6 @@
   font-size: var(--text-label);
 }
 
-/* Save and Cancel are .button--primary and .button--secondary. They were the
-   clearest case for the shared file: this pair was a rounded rectangle on
-   --surface-2 with --space-3 padding, while the Edit and Delete pair one card
-   above was a pill on --surface-1 with --space-2 — two secondary buttons, a few
-   hundred pixels apart, agreeing on nothing. */
 .card-form__actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,12 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { sampleCards, toDemoCard } from "../lib/demo.js";
 
-// The demo's cards: the same shape useCards() returns, held in memory instead
-// of in Supabase. Edits work so the demo can be tried, not just looked at, but
-// nothing leaves the tab and a reload starts from the sample set again.
-//
-// The writes are async and resolve to null (no error) to match useCards, whose
-// callers await them and treat a string as an error to show.
+// The demo's cards: the same shape as useCards, held in memory and reset on
+// reload.
 export function useDemoCards() {
   const [cards, setCards] = useState(() => sampleCards());
 

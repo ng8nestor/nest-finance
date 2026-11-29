@@ -16,106 +16,25 @@ import {
 } from "../lib/format.js";
 import "./PayoffSimulator.css";
 
-// ===========================================================================
-// The payoff simulator, at the bottom of the dashboard.
-//
-// It is last on the page because it is the only part of the dashboard that is
-// not a fact. Everything above it reports what is true right now — what the
-// debt costs, what the cards are, which order to pay them in — and this asks a
-// question instead: what happens if you put more at it. That belongs after the
-// facts, not among them.
-//
-// One control, four figures, one chart. The slider is the whole interface: no
-// text field to type a number into, no form to submit, no "calculate" button.
-// Someone dragging it is not entering data, they are looking for the point
-// where the answer changes, and every one of those affordances would put a
-// step between the drag and the answer.
-//
-// ---------------------------------------------------------------------------
-// Two simulations, every render
-//
-// The panel is a comparison, so it runs the model twice: once at the slider's
-// value, and once at zero. The second one is the baseline — what happens if
-// nothing changes — and it is what "saved" is measured against. Neither figure
-// means anything alone: $4,000 of interest is not good or bad until you know
-// the alternative was $11,000.
-//
-// Both are memoised on the inputs they actually depend on, which is why the
-// baseline does not recompute while the slider moves — it does not depend on
-// the slider. A run is a few hundred iterations over a handful of cards, so
-// this is cheap either way; the memo is here to keep a drag from doing work it
-// does not need rather than to rescue it from being slow.
-//
-// No arithmetic on money here, with two exceptions that prove the rule: the
-// two "saved" figures are a subtraction of one result from the other. They are
-// differences between two numbers this component was handed, not a formula —
-// there is no third way to compute what a saving is — and pushing them into
-// lib/finance.js would mean a function whose whole body is one minus sign.
-// ===========================================================================
+// The payoff simulator: the one part of the dashboard that asks a question
+// rather than stating a fact, so it comes last. See docs/NOTES.md#n125.
 
-// The slider's range, in dollars a month.
-//
-// Zero to a thousand because that is the span where the answer is interesting.
-// Below zero is not a payment, and above a thousand the curve has flattened —
-// the months saved by the eleventh hundred dollars are a fraction of those
-// saved by the first, so a wider range would spend most of its travel on
-// differences too small to see.
-//
-// Twenty-five dollar steps for the same reason a utilisation shows no decimal
-// places. Someone is choosing roughly how much they can find each month, not
-// specifying a figure to the dollar, and forty stops across the track is a
-// slider that answers to a nudge — where a thousand of them would make every
-// drag a small act of precision nobody asked for.
+// $0–$1,000 a month, in $25 steps.
 const MIN_EXTRA = 0;
 const MAX_EXTRA = 1000;
 const EXTRA_STEP = 25;
 
-// Where the slider starts.
-//
-// Not zero, which is the tempting default because it is the honest baseline.
-// The trouble is that it is also the state in which this panel says nothing: at
-// zero the two simulations are the same simulation, the two lines lie exactly
-// on top of each other, and every "saved" figure reads $0.00 — a panel that
-// opens looking broken and has to be poked before it makes its point.
-//
-// A hundred is a real amount of money and a plausible one to find, so the panel
-// arrives already answering the question it exists to ask. The slider's left
-// end is right there for anyone who wants the baseline on its own, and the
-// sentence under the figures says so when they get there.
+// Starts at $100, not $0: at $0 the panel has nothing to show.
 const DEFAULT_EXTRA = 100;
 
-// The two series. Named once here because three things have to agree on each —
-// the line, the legend swatch, and the tooltip row — and a legend whose colours
-// drifted from the chart is worse than no legend at all.
-//
-// The tokens are the app's semantic accents, used for what they mean rather
-// than for how they look: the baseline is --debt because it is the debt left
-// alone, and the line with the extra payment on it is --progress because that
-// is this app's token for a balance coming down. Nothing here picks a colour.
-//
-// They are handed to Recharts as `var(...)` strings, which reach the SVG as
-// stroke values and resolve against the cascade like any other token. The
-// alternative — reading computed styles in JavaScript to hand the library a
-// hex code — would take the one set of colours the stylesheet does not control
-// and freeze them at render time.
+// Series defined once so the line, legend and tooltip agree.
 const WITH_EXTRA = { key: "withExtra", color: "var(--progress)" };
 const MINIMUMS_ONLY = { key: "minimumsOnly", color: "var(--debt)" };
 
 // A year, for the axis ticks below.
 const MONTHS_PER_YEAR = 12;
 
-// The chart's rows: one per month, holding whichever series still has a
-// balance to report at that point.
-//
-// The two runs are different lengths — that difference is the entire subject of
-// the panel — so the shorter series simply stops. `null` rather than 0 past the
-// end of a run, because 0 would draw the line flat along the axis for years
-// after the debt was paid, which is a picture of still being in debt at zero
-// dollars. A null is a gap, and Recharts ends the line at the last real point.
-//
-// The month a run ends *on* is a real point: it is the zero. That is the moment
-// the whole chart is about, so both lines land on the axis rather than
-// stopping a month short of it.
+// One row per month; a series that has cleared reports null so its line stops.
 function toChartRows(withExtra, minimumsOnly) {
   const a = withExtra?.balances ?? [];
   const b = minimumsOnly?.balances ?? [];
@@ -134,12 +53,7 @@ function toChartRows(withExtra, minimumsOnly) {
   return rows;
 }
 
-// Ticks once a year, plus the last month.
-//
-// Left to itself Recharts picks evenly spaced round numbers, which on a 47
-// month axis gives ticks at 0, 12, 23, 35, 46 — none of which is a number
-// anybody counts in. Years are how a payoff is actually discussed, and the
-// final month is the one the panel is about, so it is never left off.
+// Year ticks plus the final month, rather than Recharts' uneven defaults.
 function yearTicks(span) {
   const ticks = [];
   for (let month = 0; month < span; month += MONTHS_PER_YEAR) ticks.push(month);
@@ -152,13 +66,7 @@ function yearTicks(span) {
   return ticks;
 }
 
-// The tooltip, written out rather than configured through Recharts' props.
-//
-// Its own tooltip is a white box with a grey border and a default sans stack —
-// three decisions taken by a library that has never seen this app's tokens.
-// Every one of them would have to be overridden by prop anyway, so it is less
-// code and less indirection to render the markup and let the stylesheet dress
-// it like everything else on the page.
+// Custom tooltip so its type and colours come from the tokens.
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
 
@@ -185,11 +93,7 @@ function ChartTooltip({ active, payload, label }) {
   );
 }
 
-// One figure and its label. Up to four of these make the row under the slider.
-//
-// The label goes under the figure rather than over it. Someone scanning this
-// row is looking for the numbers; the words are there to say what a number is
-// once it has already caught the eye.
+// Figure first, label under it: the row is scanned for numbers.
 function Figure({ label, value, tone }) {
   return (
     <div className="simulator__figure">
@@ -208,11 +112,7 @@ function Figure({ label, value, tone }) {
 }
 
 function PayoffSimulator({ cards, loading, error, strategy }) {
-  // Local state, not lifted and not persisted. Unlike the payoff strategy —
-  // which is a standing preference about how the list is ordered, and is
-  // remembered between visits — this is a question being asked in the moment.
-  // Restoring yesterday's $325 on a later visit would present a number someone
-  // tried out once as though it were a plan they had made.
+  // Local and unpersisted: a what-if, not a preference.
   const [extra, setExtra] = useState(DEFAULT_EXTRA);
 
   // The slider and its output are two elements that have to be tied together,
@@ -237,10 +137,7 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
     [withExtra, minimumsOnly],
   );
 
-  // The same three states the rest of the dashboard has, answered the way
-  // PayoffStrategy answers them: silence. The list below has already said that
-  // the cards are loading or that the request failed, and a payoff projection
-  // for cards we do not have is not a thing to render a skeleton of.
+  // Loading, error and empty are already explained by the list.
   if (loading || error) return null;
 
   // Null means the cards could not be simulated — an empty list, or a row
@@ -265,11 +162,7 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
     ? minimumsOnly.months - withExtra.months
     : null;
 
-  // At the left end of the slider the two runs are identical, so the baseline
-  // would be drawn directly underneath the other line — two colours fighting
-  // over the same pixels, implying a difference that is not there. At zero
-  // extra only one line is true, so only one is drawn, and the legend renames
-  // the remaining one to match.
+  // At $0 extra the two runs are identical, so the baseline isn't drawn twice.
   const showBaseline = extra > MIN_EXTRA && minimumsOnly.clears;
 
   const withExtraName =
@@ -295,24 +188,13 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
           <label className="simulator__slider-label" htmlFor={sliderId}>
             Extra each month
           </label>
-          {/* <output> rather than a span, because that is what this is: a value
-              produced by a control. In the mono face like every other figure in
-              the app, and here it earns its keep twice over — the number
-              changes forty times during a drag, and a proportional face would
-              make the row twitch sideways on every step. */}
+          {/* <output> because it is a value produced by a control. */}
           <output className="simulator__amount" htmlFor={sliderId}>
             {formatCurrency(extra)}
           </output>
         </div>
 
-        {/* A native range input, styled rather than rebuilt. It arrives with
-            keyboard support, the correct role, arrow-key and page-key stepping,
-            and its value announced on every change — all of which a div with a
-            drag handler would have to reimplement, and most of which it would
-            get wrong.
-
-            valueAsNumber rather than Number(value): the browser has already
-            parsed it, and a range input cannot hold a non-numeric string. */}
+        {/* A native range input: keyboard, role and announcements for free. */}
         <input
           className="simulator__slider"
           id={sliderId}
@@ -333,10 +215,8 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
         </div>
       </div>
 
-      {/* The figures. The first two describe the run with the extra payment on
-          it; the second two are what it bought, which is why those carry the
-          progress colour and the first two do not — a payoff date is a fact
-          about a plan, not a gain. */}
+      {/* The first two figures describe the plan; the progress-toned two are
+          what the extra buys. */}
       <div className="simulator__figures">
         {withExtra.clears ? (
           <>
@@ -450,36 +330,18 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
             )}
           </figcaption>
 
-          {/* The height lives in the stylesheet, on this wrapper, so it is a
-              multiple of the spacing scale like every other dimension in the
-              app — hence height="100%" below rather than a pixel count written
-              into a component. */}
           <div className="simulator__chart">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={rows}
                 margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
-                // Off, because what it adds here is a trap rather than a
-                // feature. Recharts' accessibility layer puts tabindex="0" and
-                // role="application" on the <svg> it draws: a keyboard user
-                // reaches it as the last stop on the dashboard, lands on a
-                // region with no accessible name, and — because role
-                // application tells a screen reader to stop interpreting keys
-                // and hand them to the app — finds that their normal reading
-                // keys now do nothing, since nothing here listens for them.
-                //
-                // Nothing is lost by removing it. Every figure the chart plots
-                // is already on the page as text directly above it: the payoff
-                // date, the interest paid, the interest saved and the months
-                // saved, all from the same simulation. The chart is the shape
-                // of that argument, not a second source for it, which is why
-                // the tooltip is a pointer affordance and the numbers are not.
+                // Off: Recharts' layer makes the SVG a role=application tab
+                // stop with no name. Every plotted figure is already in text
+                // above. See docs/NOTES.md#n140.
                 accessibilityLayer={false}
               >
-                {/* Horizontal rules only. Vertical ones would divide the plot
-                    into a grid of boxes and compete with the lines for it; the
-                    question this chart answers is "how much is left", which is
-                    read against the horizontal. */}
+                {/* Horizontal rules only: the question is "how much is
+                    left". */}
                 <CartesianGrid
                   stroke="var(--border)"
                   strokeDasharray="2 4"
@@ -535,10 +397,7 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
                   strokeWidth={2}
                   dot={false}
                   activeDot={{ r: 4, strokeWidth: 0 }}
-                  // Animation off, and this is the one that matters: the chart
-                  // redraws on every step of a drag, and a tween per redraw
-                  // would leave the line permanently chasing the slider instead
-                  // of answering it.
+                  // No tween: the chart redraws on every slider step.
                   isAnimationActive={false}
                 />
               </LineChart>

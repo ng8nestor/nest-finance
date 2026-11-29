@@ -1,10 +1,4 @@
-/* The payoff order control: a two-option segmented toggle and the sentence
-   under it. Tokens only, same rule as every other stylesheet here.
-
-   Lighter than the panels it sits between, on purpose. The summary above and
-   the cards below are surfaces with borders because they hold content; this is
-   a control, and giving it the same treatment would make the page read as
-   three panels of equal weight instead of a number, a choice, and a list. */
+/* Payoff order toggle and its trade-off sentence. */
 
 .payoff {
   /* The dashboard column lays its children out at flex-start, which would
@@ -15,14 +9,7 @@
   gap: var(--space-3);
 }
 
-/* <fieldset> arrives with a border, padding, and a margin from the browser's
-   stylesheet, none of which the reset in index.css touches — it zeroes margins
-   on the elements it lists, and this is not one of them.
-
-   min-inline-size is the non-obvious one. A fieldset's default min-width is
-   min-content rather than 0, which means it refuses to shrink below its widest
-   child and pushes the page wider than the screen on a narrow phone instead of
-   letting the options wrap. */
+/* Reset <fieldset>'s browser styles, which index.css doesn't touch. */
 .payoff__choice {
   margin: 0;
   padding: 0;
@@ -30,14 +17,6 @@
   min-inline-size: 0;
 }
 
-/* Set like the figure labels on a card and the headings in the summary: small,
-   uppercase, letterspaced, muted. It is the same kind of thing they are — a
-   name for what is underneath — and it should read as part of the same page
-   rather than as this component's own idea.
-
-   The margin rather than a flex gap because the fieldset is left as a block:
-   `display: flex` on a fieldset has a long history of rendering its legend
-   wrongly, and the layout gains nothing from it. */
 .payoff__legend {
   padding: 0;
   margin-bottom: var(--space-3);
@@ -55,23 +34,13 @@
   gap: var(--space-2);
 }
 
-/* Both options the same width whatever their labels say. The basis is a
-   minimum rather than a target: below it the two wrap onto separate lines,
-   above it they share the row equally, so neither option is ever the bigger
-   button — which would read as a recommendation the control is not making. */
+/* Equal-width options that wrap below the minimum. */
 .payoff__option {
   flex: 1 1 calc(var(--space-9) * 1.5);
 }
 
-/* The radio itself, present and focusable but not drawn. Not display: none and
-   not visibility: hidden — both remove an input from the accessibility tree and
-   from the tab order, which would leave this control unusable by keyboard while
-   looking exactly the same.
-
-   These are the technique's own constants rather than design values, the same
-   ones .command-center__settled uses for the opposite purpose: a 1px box is the
-   smallest that reliably stays in the tree, and clip-path takes it out of view
-   without taking it out of the document. */
+/* Visually hidden but focusable: display:none would drop it from the tab
+   order and accessibility tree. */
 .payoff__input {
   position: absolute;
   width: 1px;
@@ -105,26 +74,14 @@
   background: var(--surface-2);
 }
 
-/* The focus ring, forwarded from the hidden input to the thing that is
-   actually on screen. The app-wide :focus-visible rule in index.css lands on
-   the input, and the input is a clipped 1px box, so without this a keyboard
-   user tabs onto this control and sees nothing at all.
-
-   From the token now, not copied. This file used to carry the literal values
-   and a note saying they should move to tokens.css as soon as a second
-   component needed the same forwarding — the range slider is that second
-   component, so they did. */
+/* Forward the focus ring from the hidden radio to the visible pill. */
 .payoff__input:focus-visible + .payoff__pill {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The selected option. Three things change at once — the surface lifts a step,
-   the hairline brightens, and the name goes from secondary to full strength —
-   because any one of them alone is a difference someone can miss on a dark
-   screen at a glance. None of them is a hue, so the state does not depend on
-   telling two colours apart, and the radio underneath is announcing it in words
-   regardless. */
+/* Selection changes surface, border and text together, so it doesn't rely on
+   one cue. */
 .payoff__input:checked + .payoff__pill {
   background: var(--surface-raised);
   border-color: var(--text-muted);
@@ -151,16 +108,9 @@
   color: var(--text-muted);
 }
 
-/* The tradeoff sentence. Secondary rather than muted: it is the only
-   explanation on the screen and someone reading this control for the first
-   time needs it, which is a different job from the glosses above — those are
-   reminders for someone who has already read this once. */
 .payoff__tradeoff {
   font-size: var(--text-label);
   color: var(--text-secondary);
-  /* The line stops before the full width of the dashboard column. A sentence
-     running the whole way across a wide screen is measurably harder to read
-     back to the start of; this is roughly the 60-odd characters that is
-     comfortable. */
+  /* Capped line length for readability. */
   max-width: calc(var(--space-9) * 5);
 }

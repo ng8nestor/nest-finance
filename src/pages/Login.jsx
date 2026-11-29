@@ -30,13 +30,7 @@ function Login() {
       return;
     }
 
-    // Success. The session is already in the auth context by now — signIn
-    // resolved after onAuthStateChange fired — so this navigation lands on a
-    // dashboard whose ProtectedRoute sees a session and lets it through.
-    //
-    // Deliberately unpaired with setSubmitting(false): leaving the button in
-    // its pending state through the navigation avoids a flash of "Log in" on a
-    // form that is on its way off screen.
+    // replace, so Back doesn't return to the login form.
     navigate("/dashboard", { replace: true });
   }
 

@@ -1,18 +1,7 @@
-/* The app's persistent header. Tokens only, same rule as every other stylesheet
-   here — anything not literally on the scale is written as a multiple of a
-   token so it moves when the scale does.
-
-   Deliberately the lightest surface in the app: no background of its own, one
-   hairline along the bottom. A header is a frame, and a framed page whose frame
-   is a filled bar has spent contrast on the one region that never carries
-   content. The rule alone is enough to say where the page starts. */
+/* Persistent header. */
 
 .site-header {
-  /* Not sticky. The dashboard is a reading column — a figure, a choice, a list,
-     a chart — and a bar pinned over the top of it would take a fixed slice of a
-     320px-tall phone viewport for the whole scroll in exchange for a log-out
-     button nobody is reaching for mid-scroll. It scrolls away like everything
-     else and is one flick from the top. */
+  /* Not sticky: a pinned bar would cost a fixed slice of a small screen. */
   border-bottom: var(--border-width) solid var(--border);
 }
 
@@ -37,14 +26,7 @@
 }
 
 .site-header__wordmark {
-  /* The export is a 960x960 square with the wordmark floating in a lot of
-     transparent air, so scaling it by height alone would draw a 24px-tall box
-     with about 10px of letterforms in the middle of it. Cropping to a wide
-     window with object-fit trims the air away, exactly as the landing page
-     does with the same asset — the difference is only which dimension is
-     driving. Here the height is fixed to the row and the aspect ratio gives the
-     width; there the width is fixed to the column and the ratio gives the
-     height. Same crop, same mark, two contexts. */
+  /* Crops the PNG's transparent padding. */
   height: var(--space-5);
   width: auto;
   aspect-ratio: 7 / 2;
@@ -62,11 +44,8 @@
 }
 
 .site-header__email {
-  /* Truncated rather than wrapped. An address has no break points of its own,
-     so wrapping it splits a single unbroken string across two lines and doubles
-     the header's height on exactly the screens with the least of it to spare.
-     One line, cut with an ellipsis, with the whole address on the title
-     attribute in the JSX for anyone who needs it. */
+  /* Long addresses truncate (title keeps the full text) instead of doubling
+     the header's height. */
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -75,14 +54,6 @@
   color: var(--text-secondary);
 }
 
-/* .button .button--secondary from styles/controls.css: signing out is an exit,
-   never the thing a page is encouraging you to do, so it takes the quiet
-   outlined pill rather than the accent fill.
-
-   The one thing it adds is refusing to shrink. It shares the row with an email
-   address that can be arbitrarily long, and a flex item's default is to give up
-   width before its neighbour does — which would compress the button rather than
-   truncating the text, exactly backwards. */
 .site-header__sign-out {
   flex: none;
 }
@@ -103,12 +74,7 @@
   font-size: var(--text-label);
 }
 
-/* At 320-400px the row has a wordmark, an address and a button to fit into
-   roughly 290px of usable width. The address gives up first — truncated to a
-   few characters it is no longer answering the question it is there for, and
-   the two controls beside it are. It comes back the moment there is room.
-
-   See tokens.css for why this one breakpoint is a raw length. */
+/* At ≤400px the address gives way first. */
 @media (max-width: 25rem) {
   .site-header__bar {
     padding: var(--space-4);

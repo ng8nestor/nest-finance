@@ -1,35 +1,5 @@
-/* The page at "/dashboard". Tokens only, same rule as every other stylesheet
-   here.
-
-   ---------------------------------------------------------------------------
-   The column, and what separates the things in it
-
-   Four blocks, one under the next: the bleed meter, the payoff order, the list
-   of cards, the simulator. There is exactly one gap value between them, and it
-   is --space-6.
-
-   That is a step up from the --space-5 this used to run at, and the step is the
-   whole point. --space-5 is the scale's "elements within a card" value — it is
-   what the cards use between their own figures and what the summary uses
-   between its two halves. Using the same value between the panels as inside
-   them means the page has one rhythm at two levels of the hierarchy, so a
-   reader gets no help telling where one thing ends and the next begins.
-   --space-6 is the next step up, which is the one the scale reserves for
-   separating cards and sections. Nothing on this page is separated by a value
-   that is not a step on that scale.
-
-   The gutters follow the same reasoning one level out: --space-8 above the
-   title, so the page starts below the header rather than against it.
-
-   ---------------------------------------------------------------------------
-   One focal element
-
-   The bleed meter is the only thing on this screen with the roomy padding and
-   the large radius. Every other panel — the card list's rows, the simulator —
-   sits at --space-5 and --radius-md. That is deliberate and it is most of what
-   makes the hierarchy read: the summary is not louder because it shouts, it is
-   louder because everything around it agreed to be a card.
-   =========================================================================== */
+/* Dashboard column. One gap value between panels, a step above the gap
+   inside them. See docs/NOTES.md#n266. */
 
 .dashboard {
   display: flex;
@@ -52,22 +22,15 @@
   font-weight: 700;
 }
 
-/* At 320-400px the page's own gutters are competing with the padding inside
-   every panel for the same few pixels, and the panels need theirs more — a
-   figure pressed against a hairline reads as broken in a way a narrower page
-   margin does not. The outer gutter gives way; the panels keep theirs.
-
-   See tokens.css for why this one breakpoint is a raw length. */
+/* At ≤400px the page gutter gives way so panels keep their padding. */
 @media (max-width: 25rem) {
   .dashboard {
     padding: var(--space-6) var(--space-4) var(--space-8);
   }
 }
 
-/* The demo's "sample data" notice (pages/DemoDashboard.jsx). --info because it
-   is a neutral fact about the screen, not a warning and not money. The border
-   rather than a fill keeps it quieter than the bleed meter below it, which is
-   still the page's focal element. */
+/* Demo notice: --info border (a neutral fact), quieter than the bleed meter
+   below. */
 .demo-notice {
   align-self: stretch;
   display: flex;

@@ -34,10 +34,6 @@
   text-wrap: balance;
 }
 
-/* The way out is .button .button--secondary — a way out rather than a call to
-   action, so it takes the quiet pill and not the fill. The space above it is
-   all this adds: the code, the title and the message are one block of copy, and
-   the button is a separate thing to do rather than the fourth line of it. */
 .not-found__link {
   margin-top: var(--space-3);
 }

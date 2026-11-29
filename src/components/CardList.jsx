@@ -5,59 +5,8 @@ import { aprHeat } from "../lib/finance.js";
 import { RANKABLE_MINIMUM } from "../lib/payoff.js";
 import "./Cards.css";
 
-// ===========================================================================
-// The cards section of the dashboard: the list, the form that adds to it, and
-// the three states a list fetched over a network can be in before it is a list.
-//
-// ---------------------------------------------------------------------------
-// Where the cards come from
-//
-// From props, since the dashboard grew a summary above this section that is
-// computed from the same rows. The request, the loading and error states, and
-// the three writes all live in hooks/useCards.js now, called once by the page —
-// see the note there for why one fetch shared beats two components each
-// fetching their own.
-//
-// What stayed here is the state that is genuinely about this section: which
-// form is open. The page has no interest in whether a card is being edited, and
-// lifting that too would be lifting for its own sake.
-//
-// ---------------------------------------------------------------------------
-// Loading, error, empty
-//
-// These are four different things and each gets its own screen:
-//
-//   loading   The request is in flight. We do not know what is there yet.
-//   error     The request failed. We still do not know what is there.
-//   empty     The request succeeded and the answer is "no cards".
-//   list      The request succeeded and there are cards.
-//
-// The two easy mistakes are collapsing the first three into one blank area, and
-// collapsing empty into loading — both of which show a signed-in person a page
-// that appears to have lost their data. `cards.length === 0` is meaningless on
-// its own: it is the state before the answer arrives, the state after a failure,
-// and the state of a genuinely empty account, and those call for a wait, a
-// retry, and an invitation respectively. Only `loading` and `error` can tell
-// them apart, which is why both are passed in rather than being inferred.
-//
-// The same distinction ProtectedRoute draws between "don't know yet" and
-// "nobody", one layer down.
-//
-// ---------------------------------------------------------------------------
-// The order, and the two things drawn from it
-//
-// This section does not sort. The array arrives in the order the selected
-// payoff strategy puts it in — the page owns that choice because the toggle
-// above the list shows it too — so a card's position here *is* its payoff
-// rank, and the rank passed to each card is simply where it sits.
-//
-// That is deliberately not the same thing as its heat. The rank comes from the
-// order; the heat comes from the APR, whichever order is selected. Under
-// snowball they visibly disagree, and that disagreement is the honest picture:
-// the expensive card glowing three rows down is exactly what snowball costs
-// you, and hiding it by shading the list top-to-bottom would turn the colour
-// into a second copy of the rank rather than a fact about the rate.
-// ===========================================================================
+// The cards section: list, add/edit form, and the loading/error/empty states.
+// See docs/NOTES.md#n065.
 
 function CardList({
   cards,
@@ -68,72 +17,24 @@ function CardList({
   onUpdate,
   onDelete,
 }) {
-  // Which form, if any, is open. Only one can be: `adding` for a new card, and
-  // `editingId` for the card being edited, which renders in that card's place.
-  // Opening either closes the other, so the page never asks for two cards at
-  // once with two Save buttons that look alike.
+  // Only one form open at a time: a new card, or the card being edited.
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
 
-  // -------------------------------------------------------------------------
-  // Where focus goes when a form closes
-  //
-  // Every control in this section that opens a form removes itself from the
-  // page in the act of doing it: "Add a card" is hidden while the add form is
-  // up, and an edited card is replaced wholesale by the form. So when the form
-  // closes there is nothing left holding a reference to the button that opened
-  // it — it is a different DOM node by then, freshly mounted.
-  //
-  // Hence a *name* rather than a ref: this records which control should take
-  // focus, and the thing that owns that control focuses it once it exists.
-  // { kind: "add" } is resolved here, because the add button is rendered here.
-  // { kind: "card", id } is resolved by the CardItem with that id, which is the
-  // only component that can hold a ref to its own Edit button.
-  //
-  // A fresh object every time, deliberately: two consecutive edits of the same
-  // card have to look like two different requests to the effect below, and
-  // { kind: "card", id } === { kind: "card", id } is false, which is exactly
-  // the behaviour wanted.
+  // Every control that opens a form removes itself, so focus is returned
+  // explicitly when the form closes. See docs/NOTES.md#n067.
   const [returnFocusTo, setReturnFocusTo] = useState(null);
 
-  // One ref, two buttons — the header's "Add a card" and the empty state's "Add
-  // your first card". They are the same action worded for two situations and
-  // are never on the page at the same time, so whichever is mounted is the one
-  // this points at, and "put focus back on the add control" needs no idea which
-  // of the two it is.
+  // One ref for two buttons (header and empty state) that are never on screen
+  // together.
   const addRef = useRef(null);
 
-  // Only the "add" kind is resolved here. The card kind is handled by the
-  // CardItem holding that id, which is the only component with a reference to
-  // its own Edit button.
-  //
-  // The request is never cleared, and does not need to be. This effect runs
-  // when `returnFocusTo` changes identity, and a new request is always a new
-  // object — so it fires exactly once per request and never again on an
-  // unrelated re-render. Clearing it would mean a setState inside an effect
-  // whose only purpose is to undo the render that just happened: a second pass
-  // through the whole section to write a value nothing draws. What is left
-  // behind is simply the last request made, which is a true statement about the
-  // component and a harmless one.
-  //
-  // Nothing happens if the target is not on the page — a card deleted from
-  // under a pending request, say. focus() is optional-chained, and that is the
-  // right failure: focus stays where the browser put it rather than jumping
-  // somewhere arbitrary.
+  // Only "add" is handled here; a card restores focus to its own Edit button.
   useEffect(() => {
     if (returnFocusTo?.kind === "add") addRef.current?.focus();
   }, [returnFocusTo]);
 
-  // -------------------------------------------------------------------------
-  // The three writes that close a form when they succeed. The write itself
-  // belongs to the page — the summary above recomputes from the same array —
-  // but "and then put the form away, and put focus back" is this section's
-  // business, so it is wrapped here rather than being something useCards() has
-  // to know about.
-  //
-  // Each returns an error sentence for the form that asked, or null if it
-  // worked. The form owns showing that message, since it belongs next to the
-  // fields that produced it.
+  // Writes belong to the page; closing the form on success belongs here.
 
   async function handleCreate(fields) {
     const message = await onCreate(fields);
@@ -151,11 +52,7 @@ function CardList({
     return null;
   }
 
-  // Deleting has no form to close, but it does destroy the button that was
-  // focused — the Delete that was pressed goes with the card. There is no
-  // "control that opened this" to go back to, so focus lands on the section's
-  // own add control: the nearest thing still on screen, and the action someone
-  // is most likely to want next on a list they are curating.
+  // The pressed Delete leaves with the card, so focus goes to the Add button.
   async function handleDelete(id) {
     const message = await onDelete(id);
     if (message) return message;
@@ -193,11 +90,8 @@ function CardList({
           Your cards
         </h2>
 
-        {/* The header's Add button appears only once there is a list to add to.
-            With no cards the invitation below is the way in, and two buttons
-            offering the same thing on an otherwise empty screen is one too
-            many. It also goes away while the form is open, since the form is
-            the thing it opens. */}
+        {/* Shown only once there is a list to add to; the empty state has
+            its own button. */}
         {!loading && !error && cards.length > 0 && !adding && (
           <button
             className="button button--secondary"
@@ -237,10 +131,7 @@ function CardList({
 
       {adding && <CardForm onSubmit={handleCreate} onCancel={closeAddForm} />}
 
-      {/* The empty state. Not an apology, and not "no records found" — there is
-          nothing wrong here. Someone has just signed up and has not told us
-          anything yet, so the screen says what to do first and what it gets
-          them. */}
+      {/* The empty state is an invitation, not an error. */}
       {!loading && !error && cards.length === 0 && !adding && (
         <div className="cards__empty">
           <p className="cards__empty-title">Start with one card.</p>
@@ -279,16 +170,11 @@ function CardList({
               <CardItem
                 key={card.id}
                 card={card}
-                // Position in the list, one-based, and null when there are too
-                // few cards for an order to mean anything — the same threshold
-                // that decides whether the toggle above is on screen at all,
-                // from the same constant, so a card can never be numbered by a
-                // control the reader cannot see.
+                // One-based rank, or null when there are too few cards for an
+                // order to mean anything.
                 rank={cards.length < RANKABLE_MINIMUM ? null : index + 1}
-                // Computed against the whole list rather than passed down from
-                // the page, because it is a fact about this card among these
-                // cards. lib/finance.js does the arithmetic; this hands it the
-                // set to compare against.
+                // Heat is relative to this list, so it is computed here, not
+                // passed down from the page.
                 heat={aprHeat(card, cards)}
                 // Whether this card should put focus back on its own Edit
                 // button as it mounts, because it is the card whose edit form

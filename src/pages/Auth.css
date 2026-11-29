@@ -1,9 +1,3 @@
-/* Shared by /signup and /login. The two are the same screen with different
-   copy, so they share one stylesheet instead of keeping two near-identical
-   copies in sync. Same rule as every other file here: no hex codes, no raw
-   pixel measurements. Anything not literally on the scale is written as a
-   multiple of a token so it still moves if the scale changes. */
-
 .auth {
   /* The viewport height is claimed by .app in index.css, which is the element
      that actually is the viewport now that a header sits above this one. */
@@ -60,27 +54,13 @@
   color: var(--text-secondary);
 }
 
-/* Both email fields and both password fields are .input from
-   styles/controls.css. This file used to hold a copy of that rule and
-   Cards.css held the other, byte for byte the same — including the note about
-   mobile Safari zooming a sub-16px field, which was true in both places and is
-   now written once. */
-
 .auth__hint {
   font-size: var(--text-caption);
   color: var(--text-muted);
 }
 
 .auth__error {
-  /* --danger, not --debt. The two carry the same hex right now, but this panel
-     means "the server rejected that", which has nothing to do with money owed;
-     see the note in tokens.css for why they are kept as separate tokens.
-
-     Colour is not left to carry the message alone. The tinted --danger-bg gives
-     the text its own region rather than leaving it loose in the form, the
-     hairline draws the edge of that region, and role="alert" in the JSX makes a
-     screen reader announce it the moment it appears — so the message still
-     lands for anyone who cannot distinguish the tint from the card behind it. */
+  /* --danger, not --debt: a rejected form is an error, not money owed. */
   padding: var(--space-3) var(--space-4);
   background: var(--danger-bg);
   border: var(--border-width) solid var(--danger);
@@ -88,11 +68,6 @@
   color: var(--danger);
   font-size: var(--text-label);
 }
-
-/* The form's one action is .button .button--primary — the accent fill, for the
-   thing the page is asking for. It needs no rule of its own: it is the last
-   child of a stretch column, so it is already full width, which is the emphasis
-   a login screen's submit wants without a size written for it. */
 
 .auth__alt {
   font-size: var(--text-label);
@@ -109,14 +84,6 @@
   text-underline-offset: var(--space-1);
 }
 
-/* "Go to log in", on the "check your email" panel. .button .button--secondary,
-   the same quiet pill as the 404 page's way back and the landing page's log in
-   — all three are "you are done here, go there next" rather than the primary
-   action of a screen.
-
-   The alignment is the only thing this adds. The card is a stretch column, and
-   a button stretched across it would read as a form's submit on a panel that
-   has no form. */
 .auth__secondary-action {
   align-self: flex-start;
 }

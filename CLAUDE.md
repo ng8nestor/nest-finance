@@ -56,4 +56,4 @@ Unit tests sit next to the code (`src/lib/*.test.js`). New logic in `src/lib/` n
 
 ## Comments
 
-Write comments that explain **why**: units, trade-offs, and anything a reader would otherwise "fix" wrongly. Don't narrate what the code does. How much in-code explanation to keep is an open decision (issue #13); until it's settled, match the surrounding file's style and keep new comments short.
+Settled in #13. In code, keep comments to one or two lines that explain **why**: units, trade-offs, and anything a reader would otherwise "fix" wrongly. Don't narrate what the code does. Longer reasoning goes in [`docs/NOTES.md`](docs/NOTES.md), linked from the code as `See docs/NOTES.md#nNNN.`; add new entries at the end with the next id.
