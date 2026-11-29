@@ -388,7 +388,26 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
         </p>
       )}
 
-      {!withExtra.clears && (
+      {/* Three wordings, because what to do next depends on where the slider
+          is: at zero there is no "extra" to speak of, part-way there is more
+          slider left to try, and only at the top is the slider exhausted. */}
+      {!withExtra.clears && extra === MIN_EXTRA && (
+        <p className="simulator__verdict">
+          On the minimums alone, the payments do not cover what the interest
+          adds each month, so the balance keeps climbing. Drag the slider to see
+          how much extra it takes to turn this one around.
+        </p>
+      )}
+
+      {!withExtra.clears && extra > MIN_EXTRA && extra < MAX_EXTRA && (
+        <p className="simulator__verdict">
+          Even with {formatCurrency(extra)} on top, the payments do not cover
+          what the interest adds each month, so the balance keeps climbing. Try
+          a larger amount.
+        </p>
+      )}
+
+      {!withExtra.clears && extra >= MAX_EXTRA && (
         <p className="simulator__verdict">
           Even with {formatCurrency(extra)} on top, the payments do not cover
           what the interest adds each month, so the balance keeps climbing. It
