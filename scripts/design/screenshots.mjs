@@ -93,6 +93,14 @@ for (const [device, metrics] of Object.entries(DEVICES)) {
     writeFileSync(join(outDir, `${name}-${device}.png`), shot.data, "base64");
 
     if (name === "demo") {
+      // Scroll through once so content that loads on approach (the payoff
+      // chart) is present in the full-page capture.
+      await send("Runtime.evaluate", {
+        expression: "window.scrollTo(0, document.body.scrollHeight)",
+      });
+      await sleep(1200);
+      await send("Runtime.evaluate", { expression: "window.scrollTo(0, 0)" });
+      await sleep(300);
       const full = await send("Page.captureScreenshot", {
         format: "png",
         captureBeyondViewport: true,
