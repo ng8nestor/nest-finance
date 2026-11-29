@@ -54,42 +54,40 @@ function DebtCommandCenter({ cards, loading, error }) {
   }
 
   const high = isUtilizationHigh(utilization);
+  const percent = utilization === null ? null : Math.round(utilization * 100);
+  const threshold = formatRatio(UTILIZATION_THRESHOLD);
+  const status = high
+    ? `Above the ${threshold} lenders look for`
+    : `Within the ${threshold} lenders look for`;
 
   return (
     <section className="command-center" aria-labelledby="bleed-heading">
-      {/* Plain language, and money leaving rather than a metric. "Monthly
-          interest" is what this is; "leaving your pocket every month" is what
-          it means, and the second one is the sentence someone acts on. */}
+      {/* Plain language: what the money is doing, not the metric's name. */}
       <h2 className="command-center__label" id="bleed-heading">
+        <span className="command-center__dot" aria-hidden="true" />
         Leaving your pocket every month
       </h2>
 
+      {/* The speedometer: one figure, sized to the panel. Screen readers get
+          the settled total, not 70 intermediate values. */}
       <p className="command-center__bleed">
-        {/* Screen readers get the settled total, not 70 intermediate values. */}
         <span ref={countingRef} aria-hidden="true" />
-        <span className="command-center__settled">
-          {formatCurrency(monthly)}
-        </span>
+        <span className="visually-hidden">{formatCurrency(monthly)}</span>
       </p>
 
-      {/* Only the amount is mono; prose never is. */}
       <p className="command-center__annual">
         <span className="command-center__annual-amount">
           {formatCurrency(annual)}
         </span>{" "}
-        over the next year, if the balances stay where they are
-      </p>
-
-      {/* The clarification that makes the number mean something. Someone
-          seeing a figure this size next to their cards could reasonably read
-          it as what they pay each month; it is what they pay for nothing. */}
-      <p className="command-center__note">
-        Interest only. None of it reduces what you owe.
+        over the next year if the balances stay where they are. Interest only:
+        none of it reduces what you owe.
       </p>
 
       <div className="usage">
         <div className="usage__header">
-          <h3 className="usage__label">Credit used</h3>
+          <h3 className="usage__label" id="usage-heading">
+            Credit used
+          </h3>
           <p
             className={
               high ? "usage__value usage__value--high" : "usage__value"
@@ -99,40 +97,38 @@ function DebtCommandCenter({ cards, loading, error }) {
           </p>
         </div>
 
-        {/* Skipped entirely when there is no ratio to draw, rather than drawn
-            empty. An unfilled bar is a claim — that utilisation is zero — and
-            null means we could not work it out. */}
+        {/* Skipped when there is no ratio: an empty bar would claim 0%. */}
         {utilization !== null && (
           <div
-            className="usage__meter"
+            className={
+              high ? "usage__meter usage__meter--high" : "usage__meter"
+            }
+            role="meter"
+            aria-labelledby="usage-heading"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            // aria-valuenow must sit inside the range; the text carries an
+            // over-limit figure in full.
+            aria-valuenow={Math.min(percent, 100)}
+            aria-valuetext={`${formatRatio(utilization)} of your total credit line. ${status}.`}
             // Strings, because React appends px to unknown numeric style
             // values.
             style={{
               "--fill": String(utilization),
               "--threshold": String(UTILIZATION_THRESHOLD),
             }}
-            // Decorative: the percentage and the threshold are already stated
-            // in text.
-            aria-hidden="true"
           >
             <div className="usage__track">
-              <div
-                className={
-                  high ? "usage__fill usage__fill--high" : "usage__fill"
-                }
-              />
+              <div className="usage__fill" />
             </div>
-            <div className="usage__threshold" />
+            <div className="usage__tick" aria-hidden="true">
+              <span className="usage__tick-label">{threshold}</span>
+            </div>
           </div>
         )}
 
-        {/* The threshold written out of the same constant the bar is drawn
-            from, so the mark on the bar and the number in the sentence cannot
-            drift apart. */}
-        <p className="usage__scale">
-          Keeping this at or below {formatRatio(UTILIZATION_THRESHOLD)} of your
-          total credit line is what lenders look for.
-        </p>
+        {/* State in words as well as colour. */}
+        <p className="usage__status">{status}.</p>
       </div>
     </section>
   );
