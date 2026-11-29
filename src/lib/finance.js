@@ -244,7 +244,7 @@ function orderedBy(debts, strategy) {
 
 // First of the month, in UTC: the simulation counts whole months and
 // formatMonth reads UTC.
-function monthsFromNow(today, months) {
+export function monthsFromNow(today, months) {
   const start = today instanceof Date ? today : new Date(today);
   if (Number.isNaN(start.getTime())) return null;
 

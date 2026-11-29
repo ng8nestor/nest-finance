@@ -105,7 +105,9 @@ function CardItem({ card, rank, heat, restoreFocus, onEdit, onDelete }) {
             <span className="card__rank-mark" aria-hidden="true">
               {rank}
             </span>
-            <span className="card__rank-label">Number {rank} to pay off</span>
+            <span className="card__rank-label visually-hidden">
+              Number {rank} to pay off
+            </span>
           </p>
         )}
 

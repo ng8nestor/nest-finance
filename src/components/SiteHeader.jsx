@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth.js";
 import { SITE_NAME } from "../lib/site.js";
+import Wordmark from "./Wordmark.jsx";
 import "./SiteHeader.css";
 
 // One persistent header, hidden on the landing page. See docs/NOTES.md#n165.
@@ -39,11 +40,7 @@ function SiteHeader() {
           to={user ? "/dashboard" : "/"}
           aria-label={`${SITE_NAME} — home`}
         >
-          <img
-            className="site-header__wordmark"
-            src="/brand/nest-name-web.png"
-            alt={SITE_NAME}
-          />
+          <Wordmark className="site-header__wordmark" />
         </Link>
 
         {user && (

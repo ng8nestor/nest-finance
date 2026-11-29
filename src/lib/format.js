@@ -94,3 +94,17 @@ export function formatCompactCurrency(value) {
   if (!Number.isFinite(amount)) return MISSING;
   return COMPACT_CURRENCY.format(amount);
 }
+
+// Whole dollars ("$100") for amounts the reader set themselves, like the
+// slider's extra payment in a chart title, where cents are noise.
+const WHOLE_CURRENCY = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+export function formatWholeCurrency(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return MISSING;
+  return WHOLE_CURRENCY.format(amount);
+}

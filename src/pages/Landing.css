@@ -1,50 +1,185 @@
+/* The page at "/". One column, left-aligned like the portfolio, with the
+   headline as the single focal element. */
+
 .landing {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  padding: var(--space-7) var(--space-5);
-  text-align: center;
+  width: 100%;
+  max-width: calc(var(--space-9) * 8);
+  margin-inline: auto;
+  padding-inline: var(--space-5);
 }
 
-.landing__mark {
-  align-self: stretch;
+.landing__bar {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.landing__home,
+.landing__login {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
 }
 
 .landing__wordmark {
-  /* Crops the transparent padding baked into the PNG. */
-  width: min(100%, calc(var(--space-9) * 5));
-  aspect-ratio: 7 / 2;
-  object-fit: cover;
+  height: var(--space-5);
+  color: var(--text);
 }
 
-.landing__tagline {
+.landing__login {
+  padding-inline: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.landing__login:hover {
+  color: var(--text);
+}
+
+.landing__main {
+  flex: 1;
+  padding-block: var(--space-9) var(--space-8);
+}
+
+.landing__headline {
+  max-width: 12ch;
+  font-size: var(--text-headline);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-headline);
+}
+
+/* The portfolio's signature: one italic serif phrase in the brand gradient.
+   The gradient is clipped to the glyphs; the colour fallback keeps the text
+   visible where background-clip: text isn't supported or colours are forced. */
+.landing__accent {
+  padding-right: var(--italic-overhang);
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-accent);
+  color: var(--accent);
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .landing__accent {
+    background: var(--accent-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  .landing__accent {
+    background: none;
+    color: CanvasText;
+  }
+}
+
+.landing__lede {
+  max-width: 34ch;
+  margin-top: var(--space-5);
   color: var(--text-secondary);
   font-size: var(--text-h3);
   line-height: var(--leading-body);
-  /* A measure, not a layout width — long lines are hard to track back from. */
-  max-width: calc(var(--space-9) * 4);
-  text-wrap: balance;
 }
 
 .landing__actions {
   display: flex;
-  /* Wraps to a column on a narrow screen rather than shrinking the two pills
-     until their labels break. */
   flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3);
-  /* Set off from the tagline by more than the column's own gap: the mark and
-     the tagline are one block of copy, and these are a separate thing to act
-     on rather than the third line of the sentence above them. */
-  margin-top: var(--space-4);
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-6);
 }
 
-/* Says what the demo button costs (nothing) without lengthening its label. */
+/* The secondary action as an underlined text link, as on the portfolio, so
+   the demo pill is unmistakably the primary one. */
+.landing__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  text-decoration: underline;
+  text-decoration-color: var(--text-muted);
+  text-underline-offset: var(--space-1);
+  transition: text-decoration-color var(--dur-fast) var(--ease);
+}
+
+.landing__link:hover {
+  text-decoration-color: var(--text);
+}
+
 .landing__note {
+  margin-top: var(--space-3);
   color: var(--text-muted);
   font-size: var(--text-caption);
+}
+
+.landing__features {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(calc(var(--space-9) * 2), 1fr)
+  );
+  gap: var(--space-5);
+  margin-top: var(--space-9);
+  padding-top: var(--space-6);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.landing__feature-index {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.landing__feature-title {
+  margin-top: var(--space-2);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.landing__feature-body {
+  margin-top: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-label);
+}
+
+.landing__footer {
+  padding-block: var(--space-5);
+  border-top: var(--border-width) solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+
+.landing__footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+@media (max-width: 25rem) {
+  .landing {
+    padding-inline: var(--space-4);
+  }
+
+  .landing__main {
+    padding-block: var(--space-8) var(--space-7);
+  }
 }

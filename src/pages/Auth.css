@@ -25,7 +25,7 @@
 .auth__title {
   font-size: var(--text-h2);
   line-height: var(--leading-h1);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 .auth__subtitle {
@@ -50,7 +50,7 @@
 
 .auth__label {
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 
@@ -75,9 +75,13 @@
   text-align: center;
 }
 
+/* Inline in a sentence, but still a full 48px tap target. */
 .auth__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-decoration: underline;
   /* The underline sits clear of the descenders rather than cutting through
      them, which is the difference between a link and a struck-through word. */

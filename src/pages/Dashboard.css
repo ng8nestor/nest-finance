@@ -18,8 +18,9 @@
 
 .dashboard__title {
   font-size: var(--text-h1);
+  letter-spacing: var(--tracking-heading);
   line-height: var(--leading-h1);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 /* At ≤400px the page gutter gives way so panels keep their padding. */
@@ -52,7 +53,7 @@
 
 .demo-notice__label {
   color: var(--text);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 /* A full-height tap target: the link stands on its own here rather than
@@ -60,10 +61,10 @@
 .demo-notice__link {
   display: inline-flex;
   align-items: center;
-  min-height: var(--space-7);
+  min-height: var(--target-min);
   color: var(--text);
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }

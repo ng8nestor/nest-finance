@@ -1,59 +1,146 @@
-/* Design tokens. Components reference these and never write a raw colour,
-   font stack or pixel value. See docs/NOTES.md#n029. */
+/* Design tokens, Direction A "Stage" (see DESIGN.md). Two layers:
+   primitives are raw values named for what they are; semantic tokens are
+   named for their role, and components only ever read the semantic layer.
+   No component writes a raw colour, font stack, size or duration. */
+
+/* Self-hosted, Latin subset, OFL (licences in public/fonts). */
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/inter-tight-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Newsreader";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/newsreader-italic-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
 
 :root {
-  /* Dark by default; elevation is lighter surfaces, not shadows. The four
-     accents are semantic: debt, progress, goal, info. See
-     docs/NOTES.md#n030. */
-  --bg: #0a0a0c;
-  --surface-1: #121216;
-  --surface-2: #1a1a20;
-  --surface-raised: #24242b;
-  --border: rgba(236, 231, 222, 0.09);
+  /* ---- Primitives ------------------------------------------------------ */
 
-  --text: #ece7de;
-  --text-secondary: rgba(236, 231, 222, 0.64);
-  /* 55%, not 40%: every muted role is real text at caption size and needs
-     4.5:1 on all four surfaces. See docs/NOTES.md#n031. */
-  --text-muted: rgba(236, 231, 222, 0.55);
+  /* The portfolio's "stage": black, near-black raised steps, Apple-style
+     fog greys for text. */
+  --ink-0: #000000;
+  --ink-50: #0d0d0f;
+  --ink-100: #161618;
+  --ink-200: #1f1f22;
+  --ink-300: #2a2a2e;
+  --fog-50: #f5f5f7;
+  --fog-200: #c4c4c9;
+  --fog-400: #a1a1a6;
+  --white-a09: rgba(255, 255, 255, 0.09);
+  --white-a18: rgba(255, 255, 255, 0.18);
 
-  --debt: #f26749;
-  --progress: #5fc08a;
-  --goal: #e0a24e;
-  --info: #6c9bf0;
+  --green-300: #8fe0b5;
+  --green-400: #4cc38a;
+  --green-500: #2fa86f;
+  --green-600: #2e9e6a;
+  --green-a18: rgba(76, 195, 138, 0.18);
+  --orange-400: #ff7a59;
+  --orange-600: #e8603c;
+  --orange-a12: rgba(255, 122, 89, 0.12);
+  --orange-a18: rgba(255, 122, 89, 0.18);
+  --blue-300: #8ab4ff;
 
-  /* --danger (something went wrong) shares a hex with --debt (money owed)
-     but is a separate token so the two can diverge. See docs/NOTES.md#n032. */
-  --danger: #f26749;
-  --danger-bg: rgba(242, 103, 73, 0.12);
+  /* ---- Colour roles ---------------------------------------------------- */
 
-  /* Nunito for the interface, DM Mono for figures so digits align; both end
-     in system fallbacks. */
+  /* Elevation is a lighter surface plus a hairline; shadows vanish on black. */
+  --bg: var(--ink-0);
+  --surface-1: var(--ink-50);
+  --surface-2: var(--ink-100);
+  --surface-raised: var(--ink-200);
+  --surface-hover: var(--ink-300);
+  --border: var(--white-a09);
+  --border-strong: var(--white-a18);
+
+  /* Contrast measured against every surface; worst case in brackets. */
+  --text: var(--fog-50); /* 15.1:1 */
+  --text-secondary: var(--fog-200); /* 9.5:1 */
+  --text-muted: var(--fog-400); /* 6.4:1 */
+
+  --accent: var(--green-400); /* 7.4:1 as text */
+  --on-accent: var(--ink-0); /* 9.5:1 on --accent */
+  --accent-gradient: linear-gradient(
+    100deg,
+    var(--green-400) 10%,
+    var(--green-300) 55%,
+    var(--green-500) 90%
+  );
+
+  /* Money owed (a fact) and "something went wrong" (an error) share a hue but
+     are separate tokens so they can diverge. See docs/NOTES.md#n032. */
+  --debt: var(--orange-400); /* 6.4:1 */
+  --progress: var(--green-400);
+  --danger: var(--orange-400);
+  --danger-bg: var(--orange-a12);
+  --info: var(--blue-300);
+  --focus: var(--blue-300); /* 9.3:1, 3:1 needed */
+
+  /* Chart series, validated as a pair on --surface-1 (lightness band, chroma,
+     protan/deutan separation ΔE 9.0, contrast). Change one, re-run the
+     validator. See DESIGN.md. */
+  --chart-plan: var(--green-600);
+  --chart-baseline: var(--orange-600);
+  --chart-grid: var(--border);
+  --chart-surface: var(--surface-1);
+
+  /* Utilisation meter: the fill carries severity, the track is a faint step
+     of the same hue. */
+  --meter-ok: var(--accent);
+  --meter-ok-track: var(--green-a18);
+  --meter-high: var(--debt);
+  --meter-high-track: var(--orange-a18);
+
+  /* ---- Type ------------------------------------------------------------ */
+
   --font-ui:
-    Nunito, ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif;
-  --font-mono:
-    "DM Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-    "Liberation Mono", monospace;
+    "Inter Tight", system-ui, -apple-system, "Segoe UI", Roboto, Arial,
+    sans-serif;
+  /* One phrase on the landing page, never in the app or for numbers. */
+  --font-accent: "Newsreader", Georgia, "Times New Roman", serif;
 
-  /* Seven sizes, no more. 16px body is the floor below which iOS Safari
-     zooms focused inputs. */
-  --text-caption: 12px;
+  --text-caption: 13px;
   --text-label: 14px;
   --text-body: 16px;
-  --text-h3: 20px;
+  --text-h3: 19px;
   --text-h2: 24px;
   --text-h1: 32px;
   --text-display: 48px;
+  /* Fluid display sizes. The hero is sized to its panel (container units),
+     so a four-digit bleed still fits a 320px screen. */
+  --text-headline: clamp(2.75rem, 11vw, 4.5rem);
+  --text-hero: clamp(2.5rem, 22cqi, 7.5rem);
 
-  /* Line height falls as size rises: 1.6 for running text, 1.2 for headings,
-     1 for the display figure. */
-  --leading-body: 1.6;
-  --leading-h1: 1.2;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --leading-body: 1.55;
+  --leading-h1: 1.15;
   --leading-display: 1;
+  --tracking-heading: -0.02em;
+  --tracking-headline: -0.055em;
+  --tracking-hero: -0.06em;
+  --tracking-accent: -0.03em;
+  /* Room for an italic's last glyph, which leans past its advance width. */
+  --italic-overhang: 0.08em;
 
-  /* 4px base, nine roughly-doubling steps; every margin, padding and gap is
-     one of these. */
+  /* ---- Space, shape, size ---------------------------------------------- */
+
+  /* 4px base, nine roughly-doubling steps. */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -64,48 +151,40 @@
   --space-8: 64px;
   --space-9: 96px;
 
-  /* Radius scales with the element: sm for controls, md for cards, lg for
-     panels. */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  /* Inputs, cards, panels (the portfolio's frame radius), pills. */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-full: 999px;
 
-  /* One hairline width, so borders can be thickened everywhere at once. */
   --border-width: 1px;
+  --target-min: 48px;
+  --measure: 62ch;
 
-  /* Interface timings: fast for hover/focus/press, base for size changes,
-     slow for entrances. One easing curve app-wide. */
+  /* ---- Motion ---------------------------------------------------------- */
+
+  /* One signature animation (the bleed meter's count-up) plus micro state
+     fades on hover/focus. Both are off under prefers-reduced-motion. */
   --dur-fast: 120ms;
-  --dur-base: 200ms;
-  --dur-slow: 320ms;
-
-  /* The bleed meter's count-up, the app's one animation. useCountUp.js reads
-     this and --ease back out of the cascade so there is one definition. See
-     docs/NOTES.md#n040. */
   --dur-count: 1200ms;
+  /* The portfolio's ease-out. useCountUp.js reads --dur-count and --ease
+     back out of the cascade, so this is their only definition. */
+  --ease: cubic-bezier(0.2, 0.65, 0.25, 1);
 
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  /* Focus ring as tokens: index.css draws it, and two controls (payoff
-     radios, slider thumb) forward it to what is visible. See
-     docs/NOTES.md#n041. */
-  --focus-ring: calc(var(--space-1) / 2) solid var(--info);
+  --focus-ring: calc(var(--space-1) / 2) solid var(--focus);
   --focus-ring-offset: calc(var(--space-1) / 2);
 }
 
-/* The single breakpoint, written as a raw length because media queries can't
-   read custom properties. At ≤400px the display size drops to h1 so the
-   bleed figure fits. See docs/NOTES.md#n042. */
+/* The single breakpoint, written as a raw length because media queries
+   can't read custom properties. See docs/NOTES.md#n042. */
 @media (max-width: 25rem) {
   :root {
     --text-display: var(--text-h1);
   }
 }
 
-/* Reduced motion collapses CSS animations and transitions; 0.01ms (not 0) so
-   transitionend still fires. */
+/* Reduced motion: the count-up is skipped in useCountUp.js; this turns off
+   every CSS transition. 0.01ms (not 0) so transitionend still fires. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

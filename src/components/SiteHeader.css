@@ -19,6 +19,8 @@
 }
 
 .site-header__home {
+  min-height: var(--target-min);
+  align-items: center;
   /* Never squeezed by a long address beside it: the mark is the one fixed thing
      in the row. */
   flex: none;
@@ -26,11 +28,8 @@
 }
 
 .site-header__wordmark {
-  /* Crops the PNG's transparent padding. */
   height: var(--space-5);
-  width: auto;
-  aspect-ratio: 7 / 2;
-  object-fit: cover;
+  color: var(--text);
 }
 
 .site-header__account {

@@ -8,6 +8,58 @@ A debt dashboard that tells you, in dollars, what carrying your credit card bala
 
 ![nest demo](docs/demo.gif)
 
+## Design refresh (v2)
+
+A redesign so nest reads as the same brand as [my portfolio](https://nestor-gonzalez-portfolio.vercel.app/), built on a token-based design system drawn from three references: **Apple** (one focal element per screen, type does the work), **Stripe** (crisp hairlines, one radius scale, a single subtle gradient) and **Tesla** (bold minimal, big numbers: the bleed meter is set like a speedometer). Behavior and data are unchanged. The full case study, with tokens, the two directions considered and a decision table, is in [DESIGN.md](DESIGN.md).
+
+![Before and after, landing page and dashboard at 390px](docs/design/before-after.jpg)
+
+![Before and after, payoff simulator](docs/design/chart-before-after.jpg)
+
+### Measured results
+
+Lighthouse 13.6 on a local production build, median of 3 runs per page and form factor, with the same script before and after ([`scripts/design/lighthouse.mjs`](scripts/design/lighthouse.mjs); raw numbers in [`before`](docs/design/before/lighthouse.json) and [`after`](docs/design/after/lighthouse.json)).
+
+| Page                   | Form factor | Performance  | Accessibility | Best practices | SEO          | LCP           |
+| ---------------------- | ----------- | ------------ | ------------- | -------------- | ------------ | ------------- |
+| Landing `/`            | mobile      | **93 → 100** | 100           | 100            | **92 → 100** | 2.7 s → 0.8 s |
+| Landing `/`            | desktop     | 100          | 100           | 100            | **92 → 100** | 0.6 s → 0.2 s |
+| Log in `/login`        | mobile      | 100          | 100           | 100            | **92 → 100** | 1.4 s → 0.8 s |
+| Log in `/login`        | desktop     | 100          | 100           | 100            | **92 → 100** | 0.4 s → 0.2 s |
+| Demo dashboard `/demo` | mobile      | **90 → 94**  | 100           | 100            | **92 → 100** | 3.6 s → 3.1 s |
+| Demo dashboard `/demo` | desktop     | 100          | 100           | 100            | **92 → 100** | 0.8 s → 0.7 s |
+
+Accessibility was already 100 before the refresh and stayed there. Lighthouse runs a subset of automated checks and can't evaluate a chart, so the chart work below is listed separately.
+
+### What changed
+
+- **One token file, two layers.** `src/styles/tokens.css` holds primitives (the portfolio's black "stage" palette, fog greys, green, orange) and the semantic roles components read (surfaces, text, accent, debt, chart, meter, type, space, radius, motion). Components use no raw colour, size or duration.
+- **Type.** Inter Tight and Newsreader, the portfolio's faces, self-hosted as Latin-subset `woff2` instead of a render-blocking Google Fonts stylesheet. Sentence-case labels replace letter-spaced capitals.
+- **The bleed meter** is the one focal element: a white numeral sized to its panel with container query units, so a four-digit figure still fits a 320px screen. The count-up is the app's one signature animation; hover/focus colour fades are the only other motion, and both are off under `prefers-reduced-motion`.
+- **The payoff chart as a data-viz showcase:**
+  - The title states the finding ("$100 more a month clears your cards 26 months sooner"), computed for every case and unit-tested; the subtitle names the measure.
+  - Axis titles, yearly ticks, solid hairline gridlines, 2px lines, and ringed end dots where each line reaches $0.
+  - Series colours that pass a colorblind-safety check (protan/deutan ΔE 9.0, lightness band and contrast against the chart surface). The previous pair passed only narrowly and sat outside the dark-mode lightness band.
+  - Identity never by colour alone: a line-key legend carries each payoff month.
+  - Keyboard-readable: the chart takes focus, arrow keys move a crosshair month by month, and a live readout announces both balances. A text summary and a "Show as a table" view cover screen readers and anyone who can't hover.
+- **The utilisation bar** is a real `role="meter"` with value text, a labelled 30% tick, and its status in words.
+- **Wordmark:** the 123 KB PNG became an 11.5 KB SVG traced from it, drawn in `currentColor`.
+- **Verified, not eyeballed:** every visible text node measured at 4.5:1 or better against its actual background, every interactive element at least 48px tall, and no horizontal scroll at 320px, across the landing, auth, 404 and demo pages (with the table and add-card form open).
+
+### Reproduce
+
+```bash
+npm run build && npx vite preview --port 4173
+```
+
+```bash
+node scripts/design/lighthouse.mjs docs/design/after
+```
+
+```bash
+node scripts/design/screenshots.mjs docs/design/after http://localhost:4173
+```
+
 ## What it's for
 
 Most budgeting apps look backwards: they categorize what you already spent and show you a pie chart of it. That's a useful thing to know and a bad thing to act on, because the money you spent is gone. nest asks a different question — what is your debt costing you _right now_, before you do anything at all?
@@ -28,15 +80,15 @@ The answer is the **interest bleed meter**, the number at the top of the dashboa
 
 ## Tech stack
 
-|                                 |                                                                                                             |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| React 19                        | The app is one screen of derived state; components re-deriving from a card list is the whole architecture.  |
-| Vite 8                          | Dev server with HMR, and `import.meta.env` handles the environment split without a config layer.            |
-| React Router 7                  | Four routes, and the auth gate belongs in the route table where it's visible.                               |
-| Supabase                        | Postgres, auth, and row-level security in one service — no backend to write or deploy.                      |
-| Recharts                        | The only chart in the app is a two-series line chart; a full viz library would be more code than the chart. |
-| Vanilla CSS + custom properties | Design tokens in `src/styles/tokens.css`; no component CSS hardcodes a color or a pixel value.              |
-| Vercel                          | Static hosting plus the SPA rewrite in `vercel.json`, which is all a client-routed build needs.             |
+|                                 |                                                                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| React 19                        | The app is one screen of derived state; components re-deriving from a card list is the whole architecture.                                                                |
+| Vite 8                          | Dev server with HMR, and `import.meta.env` handles the environment split without a config layer.                                                                          |
+| React Router 7                  | Four routes, and the auth gate belongs in the route table where it's visible.                                                                                             |
+| Supabase                        | Postgres, auth, and row-level security in one service — no backend to write or deploy.                                                                                    |
+| Recharts                        | The only chart in the app is a two-series line chart; a full viz library would be more code than the chart.                                                               |
+| Vanilla CSS + custom properties | A two-layer token system in `src/styles/tokens.css` (primitives, then semantic roles); no component CSS hardcodes a colour, size or duration. See [DESIGN.md](DESIGN.md). |
+| Vercel                          | Static hosting plus the SPA rewrite in `vercel.json`, which is all a client-routed build needs.                                                                           |
 
 ## Architecture
 
