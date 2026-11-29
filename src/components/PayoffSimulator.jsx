@@ -3,17 +3,20 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceDot,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { simulatePayoff } from "../lib/finance.js";
+import { monthsFromNow, simulatePayoff } from "../lib/finance.js";
 import {
   formatCompactCurrency,
   formatCurrency,
   formatMonth,
 } from "../lib/format.js";
+import { payoffHeadline, payoffSubtitle } from "../lib/payoffCopy.js";
 import "./PayoffSimulator.css";
 
 // The payoff simulator: the one part of the dashboard that asks a question
@@ -28,8 +31,9 @@ const EXTRA_STEP = 25;
 const DEFAULT_EXTRA = 100;
 
 // Series defined once so the line, legend and tooltip agree.
-const WITH_EXTRA = { key: "withExtra", color: "var(--progress)" };
-const MINIMUMS_ONLY = { key: "minimumsOnly", color: "var(--debt)" };
+// Colours are the validated chart pair from tokens.css.
+const WITH_EXTRA = { key: "withExtra", color: "var(--chart-plan)" };
+const MINIMUMS_ONLY = { key: "minimumsOnly", color: "var(--chart-baseline)" };
 
 // A year, for the axis ticks below.
 const MONTHS_PER_YEAR = 12;
@@ -53,42 +57,49 @@ function toChartRows(withExtra, minimumsOnly) {
   return rows;
 }
 
-// Year ticks plus the final month, rather than Recharts' uneven defaults.
+// One tick per year. Each line's end is marked by its own dot and date, so the
+// axis doesn't need the final month.
 function yearTicks(span) {
   const ticks = [];
   for (let month = 0; month < span; month += MONTHS_PER_YEAR) ticks.push(month);
-
-  const last = span - 1;
-  // Only when it does not crowd the tick before it — two labels a month apart
-  // overlap and read as one smudge.
-  if (last > 0 && last - ticks[ticks.length - 1] > 1) ticks.push(last);
-
   return ticks;
 }
 
-// Custom tooltip so its type and colours come from the tokens.
-function ChartTooltip({ active, payload, label }) {
+// "Month 14 · January 2028", the month a row of the chart stands for.
+function monthName(month, today) {
+  const date = formatMonth(monthsFromNow(today, month));
+  return month === 0 ? `Today · ${date}` : `Month ${month} · ${date}`;
+}
+
+// Yearly rows for the table view, plus each line's final month.
+function tableRows(rows, ends) {
+  const months = new Set(yearTicks(rows.length));
+  for (const end of ends) if (end !== null) months.add(end);
+  return [...months].sort((a, b) => a - b).map((month) => rows[month]);
+}
+
+// Custom tooltip so its type and colours come from the tokens. Values lead
+// and series names follow, each keyed by a short line like the legend.
+function ChartTooltip({ active, payload, label, today }) {
   if (!active || !payload?.length) return null;
 
   return (
     <div className="simulator__tooltip">
-      <p className="simulator__tooltip-month">
-        {label === 0 ? "Today" : `Month ${label}`}
-      </p>
-      {payload.map((entry) => (
-        <p className="simulator__tooltip-row" key={entry.dataKey}>
-          {/* The swatch takes the series' own stroke, so it cannot disagree
-              with the line it stands for. */}
-          <span
-            className="simulator__tooltip-swatch"
-            style={{ background: entry.stroke }}
-          />
-          <span className="simulator__tooltip-label">{entry.name}</span>
-          <span className="simulator__tooltip-value">
-            {formatCurrency(entry.value)}
-          </span>
-        </p>
-      ))}
+      <p className="simulator__tooltip-month">{monthName(label, today)}</p>
+      {payload
+        .filter((entry) => entry.value !== null && entry.value !== undefined)
+        .map((entry) => (
+          <p className="simulator__tooltip-row" key={entry.dataKey}>
+            <span
+              className="simulator__key"
+              style={{ background: entry.stroke }}
+            />
+            <span className="simulator__tooltip-value">
+              {formatCurrency(entry.value)}
+            </span>
+            <span className="simulator__tooltip-label">{entry.name}</span>
+          </p>
+        ))}
     </div>
   );
 }
@@ -119,6 +130,14 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
   // and useId keeps that pairing correct even if this component is ever
   // rendered twice on one page.
   const sliderId = useId();
+  const chartId = useId();
+
+  // "Now" for month names, fixed for the life of the panel so the labels
+  // don't shift if it stays open past midnight on the 1st.
+  const [today] = useState(() => new Date());
+
+  // The month the keyboard crosshair is on; null when the chart isn't focused.
+  const [focusMonth, setFocusMonth] = useState(null);
 
   const withExtra = useMemo(
     () => simulatePayoff(cards, extra, strategy),
@@ -167,6 +186,38 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
 
   const withExtraName =
     extra > MIN_EXTRA ? `With ${formatCurrency(extra)} extra` : "Minimums only";
+
+  const headline = payoffHeadline(withExtra, minimumsOnly, extra);
+  const planEnd = withExtra.clears ? withExtra.months : null;
+  const baseEnd = showBaseline ? minimumsOnly.months : null;
+  const lastMonth = rows.length - 1;
+
+  // The chart in one sentence, for screen readers.
+  const summary =
+    `Line chart of the total owed by month. ${withExtraName}: reaches $0 in ` +
+    `${formatMonth(withExtra.payoffDate)}.` +
+    (showBaseline
+      ? ` Minimums only: reaches $0 in ${formatMonth(minimumsOnly.payoffDate)}.`
+      : "");
+
+  // Arrow keys step the crosshair a month, Page Up/Down a year.
+  function handleChartKey(event) {
+    const steps = {
+      ArrowRight: 1,
+      ArrowLeft: -1,
+      PageDown: MONTHS_PER_YEAR,
+      PageUp: -MONTHS_PER_YEAR,
+    };
+    let next = null;
+    if (event.key in steps) next = (focusMonth ?? 0) + steps[event.key];
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = lastMonth;
+    if (next === null) return;
+    event.preventDefault();
+    setFocusMonth(Math.max(0, Math.min(lastMonth, next)));
+  }
+
+  const focusRow = focusMonth === null ? null : rows[focusMonth];
 
   return (
     <section className="simulator" aria-labelledby="simulator-heading">
@@ -306,103 +357,273 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
       {/* Drawn only when there is something to draw. A run that never clears
           has no series at all — see simulatePayoff on why it does not invent a
           horizon to chart — and an empty chart frame is worse than none. */}
-      {rows.length > 1 && (
-        <figure className="simulator__chart-figure">
-          {/* The legend is markup, not <Legend>. Recharts' own sits inside the
-              SVG with its own type scale and spacing, and it would be the one
-              piece of text on this page not set from the tokens. */}
-          <figcaption className="simulator__legend">
-            <span className="simulator__legend-item">
-              <span
-                className="simulator__legend-swatch"
-                style={{ background: WITH_EXTRA.color }}
-              />
-              {withExtraName}
-            </span>
-            {showBaseline && (
-              <span className="simulator__legend-item">
+      {rows.length > 1 && headline && (
+        <figure
+          className="simulator__chart-figure"
+          aria-labelledby={`${chartId}-title`}
+        >
+          {/* The title states the finding, the subtitle names the measure.
+              Legend and labels are markup so they are set from the tokens. */}
+          <figcaption className="simulator__chart-caption">
+            <p className="simulator__chart-title" id={`${chartId}-title`}>
+              {headline}
+            </p>
+            <p className="simulator__chart-subtitle">
+              {payoffSubtitle(strategy)}
+            </p>
+            <ul className="simulator__legend">
+              <li className="simulator__legend-item">
                 <span
-                  className="simulator__legend-swatch"
-                  style={{ background: MINIMUMS_ONLY.color }}
+                  className="simulator__key"
+                  style={{ background: WITH_EXTRA.color }}
                 />
-                Minimums only
-              </span>
-            )}
+                {withExtraName}
+                {planEnd !== null && (
+                  <span className="simulator__legend-end">
+                    {formatMonth(withExtra.payoffDate)}
+                  </span>
+                )}
+              </li>
+              {showBaseline && (
+                <li className="simulator__legend-item">
+                  <span
+                    className="simulator__key"
+                    style={{ background: MINIMUMS_ONLY.color }}
+                  />
+                  Minimums only
+                  <span className="simulator__legend-end">
+                    {formatMonth(minimumsOnly.payoffDate)}
+                  </span>
+                </li>
+              )}
+            </ul>
           </figcaption>
 
-          <div className="simulator__chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart
-                data={rows}
-                margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
-                // Off: Recharts' layer makes the SVG a role=application tab
-                // stop with no name. Every plotted figure is already in text
-                // above. See docs/NOTES.md#n140.
-                accessibilityLayer={false}
-              >
-                {/* Horizontal rules only: the question is "how much is
-                    left". */}
-                <CartesianGrid
-                  stroke="var(--border)"
-                  strokeDasharray="2 4"
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="month"
-                  ticks={yearTicks(rows.length)}
-                  tickFormatter={(month) =>
-                    month === 0 ? "now" : `${month}mo`
-                  }
-                  stroke="var(--border)"
-                  tickLine={false}
-                  // Typography is set in the stylesheet, on the <text> these
-                  // produce — see the note there. Passing it here would mean
-                  // font sizes as raw numbers inside a component.
-                  tick={{ className: "simulator__tick" }}
-                />
-                <YAxis
-                  tickFormatter={formatCompactCurrency}
-                  stroke="var(--border)"
-                  tickLine={false}
-                  tick={{ className: "simulator__tick" }}
-                />
-                <Tooltip
-                  content={<ChartTooltip />}
-                  cursor={{ stroke: "var(--text-muted)", strokeWidth: 1 }}
-                />
+          <p className="simulator__axis-y" aria-hidden="true">
+            Total owed
+          </p>
 
-                {/* The baseline is drawn first so the line that matters sits
-                    on top of it where the two meet. */}
-                {showBaseline && (
-                  <Line
-                    type="monotone"
-                    dataKey={MINIMUMS_ONLY.key}
-                    name="Minimums only"
-                    stroke={MINIMUMS_ONLY.color}
-                    strokeWidth={2}
-                    // No dot per month. At forty-odd points they merge into a
-                    // beaded line and stop meaning anything; the tooltip is how
-                    // a single month gets read.
-                    dot={false}
-                    activeDot={{ r: 4, strokeWidth: 0 }}
+          {/* Focusable so the chart can be read from the keyboard: the
+              crosshair steps by month and the readout below announces each
+              one. The SVG itself is hidden; the summary describes it. */}
+          <div
+            className="simulator__chart"
+            role="group"
+            aria-label="Payoff chart"
+            aria-describedby={`${chartId}-summary ${chartId}-keys`}
+            tabIndex={0}
+            onKeyDown={handleChartKey}
+            onFocus={() => setFocusMonth((month) => month ?? 0)}
+            onBlur={() => setFocusMonth(null)}
+          >
+            <p className="visually-hidden" id={`${chartId}-summary`}>
+              {summary}
+            </p>
+            <p className="visually-hidden" id={`${chartId}-keys`}>
+              Use the left and right arrow keys to read the balance month by
+              month.
+            </p>
+
+            <div className="simulator__plot" aria-hidden="true">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={rows}
+                  margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
+                  // Off: Recharts' layer makes the SVG a role=application tab
+                  // stop with no name. Keyboard reading is handled above. See
+                  // docs/NOTES.md#n140.
+                  accessibilityLayer={false}
+                >
+                  {/* Solid hairlines, horizontal only: the question is "how
+                      much is left". */}
+                  <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                  <XAxis
+                    dataKey="month"
+                    type="number"
+                    domain={[0, lastMonth]}
+                    ticks={yearTicks(rows.length)}
+                    tickFormatter={(month) => String(month / MONTHS_PER_YEAR)}
+                    stroke="var(--border-strong)"
+                    tickLine={false}
+                    // Type is set in the stylesheet, on the <text> these
+                    // produce.
+                    tick={{ className: "simulator__tick" }}
+                  />
+                  <YAxis
+                    tickFormatter={formatCompactCurrency}
+                    axisLine={false}
+                    tickLine={false}
+                    width={48}
+                    tick={{ className: "simulator__tick" }}
+                  />
+                  <Tooltip
+                    content={<ChartTooltip today={today} />}
+                    cursor={{ stroke: "var(--text-muted)", strokeWidth: 1 }}
                     isAnimationActive={false}
                   />
-                )}
 
-                <Line
-                  type="monotone"
-                  dataKey={WITH_EXTRA.key}
-                  name={withExtraName}
-                  stroke={WITH_EXTRA.color}
-                  strokeWidth={2}
-                  dot={false}
-                  activeDot={{ r: 4, strokeWidth: 0 }}
-                  // No tween: the chart redraws on every slider step.
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+                  {/* The baseline first, so the plan sits on top where they
+                      meet. */}
+                  {showBaseline && (
+                    <Line
+                      type="monotone"
+                      dataKey={MINIMUMS_ONLY.key}
+                      name="Minimums only"
+                      stroke={MINIMUMS_ONLY.color}
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      dot={false}
+                      activeDot={{
+                        r: 4,
+                        stroke: "var(--chart-surface)",
+                        strokeWidth: 2,
+                      }}
+                      isAnimationActive={false}
+                    />
+                  )}
+
+                  <Line
+                    type="monotone"
+                    dataKey={WITH_EXTRA.key}
+                    name={withExtraName}
+                    stroke={WITH_EXTRA.color}
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    dot={false}
+                    activeDot={{
+                      r: 4,
+                      stroke: "var(--chart-surface)",
+                      strokeWidth: 2,
+                    }}
+                    // No tween: the chart redraws on every slider step.
+                    isAnimationActive={false}
+                  />
+
+                  {/* Where each line reaches $0: an 8px dot with a 2px ring
+                      in the surface colour. Dates are in the legend. */}
+                  {baseEnd !== null && (
+                    <ReferenceDot
+                      x={baseEnd}
+                      y={0}
+                      r={4}
+                      fill={MINIMUMS_ONLY.color}
+                      stroke="var(--chart-surface)"
+                      strokeWidth={2}
+                    />
+                  )}
+                  {planEnd !== null && (
+                    <ReferenceDot
+                      x={planEnd}
+                      y={0}
+                      r={4}
+                      fill={WITH_EXTRA.color}
+                      stroke="var(--chart-surface)"
+                      strokeWidth={2}
+                    />
+                  )}
+
+                  {/* The keyboard crosshair. */}
+                  {focusRow && (
+                    <ReferenceLine
+                      x={focusMonth}
+                      stroke="var(--text-muted)"
+                      strokeWidth={1}
+                    />
+                  )}
+                  {focusRow &&
+                    [WITH_EXTRA, MINIMUMS_ONLY].map((series) =>
+                      focusRow[series.key] === null ||
+                      (series === MINIMUMS_ONLY && !showBaseline) ? null : (
+                        <ReferenceDot
+                          key={series.key}
+                          x={focusMonth}
+                          y={focusRow[series.key]}
+                          r={4}
+                          fill={series.color}
+                          stroke="var(--chart-surface)"
+                          strokeWidth={2}
+                        />
+                      ),
+                    )}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+
+            {/* The keyboard readout: the same content as the hover tooltip,
+                announced as the crosshair moves. */}
+            <div className="simulator__readout" aria-live="polite">
+              {focusRow && (
+                <>
+                  <p className="simulator__tooltip-month">
+                    {monthName(focusMonth, today)}
+                  </p>
+                  {[WITH_EXTRA, MINIMUMS_ONLY].map((series) =>
+                    focusRow[series.key] === null ||
+                    (series === MINIMUMS_ONLY && !showBaseline) ? null : (
+                      <p className="simulator__tooltip-row" key={series.key}>
+                        <span
+                          className="simulator__key"
+                          style={{ background: series.color }}
+                        />
+                        <span className="simulator__tooltip-value">
+                          {formatCurrency(focusRow[series.key])}
+                        </span>
+                        <span className="simulator__tooltip-label">
+                          {series === WITH_EXTRA
+                            ? withExtraName
+                            : "Minimums only"}
+                        </span>
+                      </p>
+                    ),
+                  )}
+                </>
+              )}
+            </div>
           </div>
+
+          <p className="simulator__axis-x" aria-hidden="true">
+            Years from now
+          </p>
+
+          {/* The table view: every value the chart plots, without hovering
+              or a pointer. */}
+          <details className="simulator__table-toggle">
+            <summary>Show as a table</summary>
+            <table className="simulator__table">
+              <caption className="visually-hidden">
+                Total owed by month: {withExtraName}
+                {showBaseline ? " and minimums only" : ""}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col">{withExtraName}</th>
+                  {showBaseline && <th scope="col">Minimums only</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {tableRows(rows, [planEnd, baseEnd]).map((row) => (
+                  <tr key={row.month}>
+                    <th scope="row">{monthName(row.month, today)}</th>
+                    <td>
+                      {row[WITH_EXTRA.key] === null
+                        ? "Paid off"
+                        : formatCurrency(row[WITH_EXTRA.key])}
+                    </td>
+                    {showBaseline && (
+                      <td>
+                        {row[MINIMUMS_ONLY.key] === null
+                          ? "Paid off"
+                          : formatCurrency(row[MINIMUMS_ONLY.key])}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
         </figure>
       )}
     </section>
