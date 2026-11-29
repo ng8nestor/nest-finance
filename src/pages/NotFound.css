@@ -16,16 +16,15 @@
 
 .not-found__code {
   /* The status code sits in the mono face: it's a number, so it reads as one. */
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-label);
-  letter-spacing: var(--space-1);
   color: var(--text-muted);
 }
 
 .not-found__title {
   font-size: var(--text-h1);
   line-height: var(--leading-h1);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .not-found__message {

@@ -24,7 +24,7 @@ function PayoffStrategy({ cards, loading, error, strategy, onChange }) {
               {/* Controlled by the page's strategy, so the radio and the
                   list order can't disagree. */}
               <input
-                className="payoff__input"
+                className="payoff__input visually-hidden"
                 type="radio"
                 name="payoff-strategy"
                 value={option.id}

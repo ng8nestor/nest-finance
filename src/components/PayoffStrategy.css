@@ -20,10 +20,8 @@
 .payoff__legend {
   padding: 0;
   margin-bottom: var(--space-3);
-  font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: var(--space-1);
-  text-transform: uppercase;
+  font-size: var(--text-label);
+  font-weight: var(--weight-semibold);
   color: var(--text-muted);
 }
 
@@ -39,20 +37,6 @@
   flex: 1 1 calc(var(--space-9) * 1.5);
 }
 
-/* Visually hidden but focusable: display:none would drop it from the tab
-   order and accessibility tree. */
-.payoff__input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 .payoff__pill {
   display: flex;
   flex-direction: column;
@@ -60,6 +44,7 @@
   /* Full height of the row, so two options with labels of different lengths
      are the same size when one wraps and the other does not. */
   height: 100%;
+  min-height: var(--target-min);
   padding: var(--space-3) var(--space-4);
   background: var(--surface-1);
   border: var(--border-width) solid var(--border);
@@ -71,7 +56,7 @@
 }
 
 .payoff__pill:hover {
-  background: var(--surface-2);
+  background: var(--surface-hover);
 }
 
 /* Forward the focus ring from the hidden radio to the visible pill. */
@@ -84,12 +69,12 @@
    one cue. */
 .payoff__input:checked + .payoff__pill {
   background: var(--surface-raised);
-  border-color: var(--text-muted);
+  border-color: var(--accent);
 }
 
 .payoff__name {
   font-size: var(--text-label);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
   /* The same step as the pill's own transition above, so the surface, the
      hairline and the label all settle together rather than the text arriving
@@ -112,5 +97,5 @@
   font-size: var(--text-label);
   color: var(--text-secondary);
   /* Capped line length for readability. */
-  max-width: calc(var(--space-9) * 5);
+  max-width: var(--measure);
 }

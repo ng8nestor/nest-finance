@@ -26,7 +26,7 @@
 .cards__heading {
   font-size: var(--text-h2);
   line-height: var(--leading-h1);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 /* ---------------------------------------------------------------------------
@@ -79,7 +79,7 @@
 
 .cards__empty-title {
   font-size: var(--text-h3);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 .cards__empty-body {
@@ -186,31 +186,17 @@
 /* The mono face, like every other figure on the card, so a column of ranks
    down the list lines up with itself. */
 .card__rank-mark {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-label);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   /* Full strength, not the badge's colour. The tint behind it is the variable;
      the digit is a fact and reads the same on every card. */
   color: var(--text);
 }
 
-/* Visually hidden rank text for screen readers; the digit itself is aria-
-   hidden. */
-.card__rank-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 .card__name {
   font-size: var(--text-h3);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 .card__issuer {
@@ -223,7 +209,7 @@
   display: grid;
   grid-template-columns: repeat(
     auto-fit,
-    minmax(calc(var(--space-9) * 2), 1fr)
+    minmax(calc(var(--space-9) * 1.25), 1fr)
   );
   gap: var(--space-4);
 }
@@ -236,9 +222,7 @@
 
 .card__figure-label {
   font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: var(--space-1);
-  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
   color: var(--text-muted);
 }
 
@@ -246,7 +230,7 @@
   /* The mono face, so digits are all one width and the figures line up down the
      grid regardless of what the amounts are. Numbers only — the labels above
      stay in the UI face. */
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-h3);
   /* <dd> carries a default indent from the browser's stylesheet, and the reset
      in index.css only zeroes margins on the elements it lists. */
@@ -289,9 +273,7 @@
    below it — it is doing the same job they are. */
 .card__flag-mark {
   font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: var(--space-1);
-  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
 }
 
 .card__actions {
@@ -353,7 +335,7 @@
 
 .card-form__title {
   font-size: var(--text-h3);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 
 /* Two fields side by side where there is room, stacked where there is not.
@@ -376,7 +358,7 @@
 
 .card-form__label {
   font-size: var(--text-label);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 
