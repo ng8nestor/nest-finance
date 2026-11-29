@@ -99,6 +99,10 @@ Each iteration: charge interest on every balance, pay each card's minimum capped
 
 Termination is checked up front, not discovered by the loop. The monthly outlay is constant (freed minimums are recycled), so if it doesn't exceed the first month's interest the balance grows forever; that returns `clears: false` with null figures, which the UI states in words. When it does exceed, the balance strictly falls and the loop provably ends. A 600-month cap sits behind that as a backstop.
 
+## Engineering notes
+
+The code keeps short "why" comments; the longer reasoning behind them (units, rounding, the RLS ownership model, focus management, the count-up) lives in [`docs/NOTES.md`](docs/NOTES.md), linked from the comments that need it.
+
 ## Running it locally
 
 ```bash
