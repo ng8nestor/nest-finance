@@ -1,15 +1,4 @@
-/* The page rendered at "/". Every value here comes from styles/tokens.css —
-   there is not a hex code or a raw pixel measurement in the file. Sizes that
-   aren't literally on the scale (the wordmark's width, the hairline border on
-   the 404) are written as a multiple of a token rather than typed as a number,
-   so they still move if the scale ever changes. */
-
 .landing {
-  /* One centred column. The viewport height is claimed by .app in index.css —
-     svh rather than vh there, so that mobile browser chrome collapsing on
-     scroll doesn't leave the content shifting around. The landing page is the
-     one route the header stays off, so this still fills the screen: it is the
-     shell's only child, and flex: 1 gives it everything. */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -20,21 +9,13 @@
 }
 
 .landing__mark {
-  /* The <h1> is a flex item, so it would otherwise size to the image's
-     intrinsic 1024px width and leave the scaled-down mark sitting against its
-     left edge. Stretching it to the column and centring the image inside puts
-     the mark on the same axis as the tagline. */
   align-self: stretch;
   display: flex;
   justify-content: center;
 }
 
 .landing__wordmark {
-  /* The mark ships on a square canvas with a lot of transparent air above and
-     below the letterforms. Cropping it to a wide box with object-fit trims that
-     air away, so the gap down to the tagline is the one set above rather than
-     whatever padding the export happened to carry. min() keeps it inside the
-     viewport on small screens. */
+  /* Crops the transparent padding baked into the PNG. */
   width: min(100%, calc(var(--space-9) * 5));
   aspect-ratio: 7 / 2;
   object-fit: cover;
@@ -61,16 +42,6 @@
      on rather than the third line of the sentence above them. */
   margin-top: var(--space-4);
 }
-
-/* The two calls to action are .button--secondary and .button--primary from
-   styles/controls.css, and neither needs a rule here.
-
-   This page is where the shared shape came from. Its Sign up was the only
-   primary in the app already drawn as a pill; the three others were rounded
-   rectangles, and that split is what the audit turned up. Unifying on the pill
-   rather than the rectangle is what settled which of the two was the app's real
-   language — it was already the majority, and it is the shape that suits
-   Nunito's round counters and the nest mark. */
 
 /* Says what the demo button costs (nothing) without lengthening its label. */
 .landing__note {

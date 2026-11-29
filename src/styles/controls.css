@@ -1,64 +1,5 @@
-/* ===========================================================================
-   nest — controls
-   ---------------------------------------------------------------------------
-   The two interactive primitives the whole app is built from: .button and
-   .input. Everything clickable and everything typable takes its shape, its
-   colour and its states from this file, and nothing else defines them.
-
-   Before this existed there were four button rules and two input rules spread
-   across five stylesheets. They were near-identical, which is the problem —
-   near-identical is what drift looks like before anyone notices it. The audit
-   found a primary action that was a pill on one page and a rounded rectangle on
-   three others, two different secondary buttons (a pill on --surface-1 and a
-   rounded rectangle on --surface-2), three padding pairs across one set of
-   controls, and hover transitions running at two different durations depending
-   on whether the button was filled or outlined. None of that was a decision;
-   all of it was six copies of one idea aging separately.
-
-   ---------------------------------------------------------------------------
-   The decisions this file makes
-
-   One shape.  --radius-full, for primary and secondary alike. The pill was
-   already the app's majority language — seven of the eight secondary controls
-   and the landing page's primary — and it is the shape that matches Nunito's
-   round counters and the nest mark. The alternative was making everything
-   --radius-sm, which would have meant changing more controls to reach a shape
-   that suits the type less.
-
-   One padding pair, for both variants: --space-3 --space-5. The two variants
-   share it rather than each getting their own because they appear side by side
-   in three places — the card form's Save/Cancel, the landing page's Log in/Sign
-   up, the delete confirmation's Delete/Keep it — and two buttons in one row
-   with different vertical padding are two different heights. It is the larger
-   of the pairs in use before, which puts every control in the app at roughly
-   48px tall: over the 44px that WCAG 2.5.5 asks of a touch target, where the
-   8px-vertical pair this replaced sat just under it.
-
-   One duration. --dur-fast on every state transition here, which is what
-   tokens.css says that step is for: "hover, focus, a button press". The
-   outlined buttons were running at --dur-base, the step above, so a filled
-   button and an outlined one responded to the same gesture at different speeds.
-
-   What is NOT here is anything about where a control sits. Margins, alignment,
-   flex behaviour and any surface correction for an unusual background stay with
-   the component — .not-found__link still owns its margin, .site-header__sign-out
-   still owns its flex: none, and .card__confirm still lifts the pills inside it
-   onto --surface-raised because that panel is a step up from the page. This
-   file is what a control looks like; the component is where it goes.
-
-   Imported in main.jsx after index.css and before any component stylesheet, so
-   a component can still override a value here by naming it — same specificity,
-   later in the cascade.
-   =========================================================================== */
-
-/* ---------------------------------------------------------------------------
-   Buttons
-   ---------------------------------------------------------------------------
-   Used by <button> and by the <Link>s that are buttons in everything but
-   element name — the landing page's two actions, the 404's way back, the
-   "Go to log in" after a signup. inline-flex with centred items rather than
-   text-align alone, because an <a> does not centre its own text the way a
-   <button> does, and the two have to be indistinguishable. */
+/* Shared .button and .input primitives; every control in the app takes its
+   shape from here. See docs/NOTES.md#n022. */
 
 .button {
   display: inline-flex;
@@ -89,13 +30,7 @@
   cursor: not-allowed;
 }
 
-/* The accent fill, for the one action a screen is asking for: submit a form,
-   add your first card, sign up.
-
-   --info, the token for neutral, non-financial UI signals, which is what a
-   submit button is — the money accents stay reserved for money. Text in --bg
-   rather than white, because the accent is a light blue and the page colour is
-   what reads on top of it. */
+/* Accent fill for the one action a screen is asking for. */
 .button--primary {
   background: var(--info);
   color: var(--bg);
@@ -106,12 +41,7 @@
   opacity: 0.9;
 }
 
-/* The quiet outlined pill, for everything else: log out, edit, delete, cancel,
-   retry, go back. Offered rather than urged.
-
-   --surface-1 is the default ground. On the page background that reads as a
-   raised control; on a --surface-1 panel it reads as an outline, which is the
-   right weight for a secondary action sitting inside content. */
+/* Quiet outlined pill for everything else (log out, edit, cancel, retry). */
 .button--secondary {
   background: var(--surface-1);
   border-color: var(--border);
@@ -123,14 +53,7 @@
   border-color: var(--text-muted);
 }
 
-/* A modifier on the secondary, not a third variant. The destructive button in
-   the delete confirmation is the same quiet pill with the feedback colour on
-   its edge and its label — the panel around it is already the thing asking the
-   question, and a filled red button would be the loudest control in the app
-   attached to its least frequent action.
-
-   After .button--secondary in the file on purpose: the two hover rules carry
-   identical specificity, so this one wins by source order. */
+/* Destructive modifier on the secondary pill, not a third variant. */
 .button--danger {
   border-color: var(--danger);
   color: var(--danger);
@@ -142,15 +65,7 @@
   color: var(--danger);
 }
 
-/* ---------------------------------------------------------------------------
-   Inputs
-   ---------------------------------------------------------------------------
-   One rule for every text, number and date field in the app. The auth forms and
-   the card form had a byte-identical copy of this each, in two files.
-
-   The range slider is deliberately not here. It is drawn from scratch rather
-   than styled — appearance: none plus one rule per engine for the track and the
-   thumb — and it shares none of these properties. See PayoffSimulator.css. */
+/* One rule for every text, number and date field. See docs/NOTES.md#n027. */
 
 .input {
   width: 100%;
@@ -176,11 +91,8 @@
   cursor: not-allowed;
 }
 
-/* A field the form is complaining about. The border is the only colour on the
-   input itself; recolouring the text would make what the person typed look like
-   the error, when the error is about the value, not the typing. Driven off the
-   aria-invalid attribute the component already sets, so the styling and the
-   accessibility tree cannot disagree about which field is wrong. */
+/* Only the border signals the error; recolouring the typed text would make
+   the input look like the mistake. */
 .input[aria-invalid="true"] {
   border-color: var(--danger);
 }

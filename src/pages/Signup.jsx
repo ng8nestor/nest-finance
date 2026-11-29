@@ -14,10 +14,6 @@ function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  // A real pending state, not a decorative one: it is set before the network
-  // call and cleared on every path out of it, so the button reflects work that
-  // is actually in flight. It also disables the fields and the button, which is
-  // what stops a double submit from creating two requests.
   const [submitting, setSubmitting] = useState(false);
 
   // Already translated into plain language by the auth context — see
@@ -51,10 +47,8 @@ function Signup() {
       return;
     }
 
-    // Email confirmation is switched off for this project, so sign-up returned
-    // a session and the listener in AuthContext has already stored it — they
-    // are signed in. `replace` keeps /signup out of the history stack, so Back
-    // from the dashboard does not return to a form they have finished with.
+    // Signed in already (no email confirmation needed); replace so Back skips
+    // the form.
     navigate("/dashboard", { replace: true });
   }
 
@@ -86,18 +80,9 @@ function Signup() {
           One account keeps your balances and goals in sync.
         </p>
 
-        {/* noValidate turns off the browser's own validation bubbles. They are
-            styled by the browser, worded by the browser, and appear in a
-            different place from our own messages — so the form would have two
-            unrelated ways of telling you the same thing. The inputs keep their
-            type and required attributes for semantics and autofill. */}
+        {/* noValidate: our own inline errors replace the browser's bubbles. */}
         <form className="auth__form" onSubmit={handleSubmit} noValidate>
           <div className="auth__field">
-            {/* htmlFor matched to the input's id is what makes the label part
-                of the control: clicking it focuses the field, and a screen
-                reader announces "Email, edit text" instead of just "edit text".
-                A placeholder is not a label — it disappears as soon as you
-                type, exactly when you might need to check what you are in. */}
             <label className="auth__label" htmlFor="signup-email">
               Email
             </label>

@@ -1,24 +1,5 @@
-/* The dashboard's summary panel: the bleed meter and the utilisation bar.
-
-   Tokens only, same rule as every other stylesheet here. Anything not literally
-   on a scale is written as a multiple of a token so it moves when the scale
-   does.
-
-   ---------------------------------------------------------------------------
-   The one place a ratio becomes a length
-
-   The bar's fill and its threshold mark are positioned from custom properties
-   holding raw ratios — 0.42 and 0.3 — set on the element by the component. The
-   multiplication into a percentage happens here, in calc().
-
-   That is on purpose, and it is the reason there is no arithmetic in
-   DebtCommandCenter.jsx. Writing style={{ width: `${ratio * 100}%` }} would put
-   a multiplication by 100 in a component, in a codebase whose whole convention
-   is that the conversion between a ratio and a percent happens in exactly one
-   file. calc(var(--fill) * 100%) is not that conversion: it is a ratio being
-   turned into a length by the thing that draws lengths, which is what CSS is
-   for. The number never stops being a ratio on its way here.
-   =========================================================================== */
+/* Summary panel: the bleed meter and the utilisation bar. See
+   docs/NOTES.md#n089. */
 
 /* ---------------------------------------------------------------------------
    The panel
@@ -30,10 +11,6 @@
   align-self: stretch;
   display: flex;
   flex-direction: column;
-  /* Tight, because the label, the figure and the two lines under it are one
-     statement. The utilisation block below buys its own separation back with a
-     margin, so the grouping reads as "one big thing, then a smaller thing"
-     rather than as four evenly spaced paragraphs. */
   gap: var(--space-2);
   /* Roomier than a card and rounder than one. This is the largest element on
      the screen and it should look placed rather than merely present; the extra
@@ -61,10 +38,7 @@
    The bleed meter
    --------------------------------------------------------------------------- */
 
-/* Set in the interface face, not the mono one. The mono face is for digits;
-   running it through a line of prose would make the words worse and would blur
-   the distinction that makes the figure below read as a number rather than as
-   more text. */
+/* Labels in the interface face; the mono face is for digits only. */
 .command-center__label {
   font-size: var(--text-label);
   font-weight: 700;
@@ -90,15 +64,8 @@
   overflow-wrap: anywhere;
 }
 
-/* The settled figure, exposed to assistive technology and to nothing else.
-   See the note in DebtCommandCenter.jsx for why the animated digits are hidden
-   and this is read instead.
-
-   These are the technique's own constants rather than design values, which is
-   why they are not tokens: a 1px box is the smallest one that reliably stays in
-   the accessibility tree, and clip-path removes it from view without removing
-   it from the document the way display: none would. Nothing here is a decision
-   about how the app looks. */
+/* Visually hidden: the settled figure for assistive technology (the animated
+   digits are aria-hidden). */
 .command-center__settled {
   position: absolute;
   width: 1px;
@@ -112,10 +79,8 @@
 }
 
 .command-center__annual {
-  /* A long step down from display, and the drop is doing the work: the annual
-     figure is the same fact over a longer horizon, so it should read as a
-     consequence of the number above rather than as a second headline
-     competing with it. */
+  /* The annual figure steps well down from the monthly one: it is a
+     consequence, not a rival. */
   font-size: var(--text-h3);
   color: var(--text-secondary);
 }
@@ -157,10 +122,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-4);
-  /* "Credit used" is uppercase and letterspaced, and a utilisation over the
-     limit runs to four characters; on a 320px screen the two together are
-     within a few pixels of the panel's inner width. Wrapping is the only
-     outcome here that does not push the page sideways. */
+  /* Wraps at 320px rather than overflowing. */
   flex-wrap: wrap;
 }
 
@@ -181,21 +143,15 @@
   color: var(--progress);
 }
 
-/* Above 30%. --debt rather than --danger: a high utilisation is a fact about
-   money owed, not a failure of anything — see the note in tokens.css on why the
-   two are separate tokens even while they share a value. The only thing on this
-   screen that gets the feedback tokens is the growing-balance flag on a card,
-   which is a warning rather than a measurement. */
+/* Above 30% uses --debt, not --danger: high utilisation is a fact about
+   money, not a failure. */
 .usage__value--high {
   color: var(--debt);
 }
 
 .usage__meter {
   position: relative;
-  /* Room for the threshold mark, which stands taller than the track it crosses
-     so it is legible against the panel as well as against the fill. Without
-     this the flex gap above and below would be measured to the track instead
-     and the mark would sit tight against its neighbours. */
+  /* Room for the threshold mark, which is taller than the track. */
   padding-block: var(--space-1);
 }
 
@@ -210,11 +166,8 @@
 
 .usage__fill {
   height: 100%;
-  /* The ratio, turned into a length. min() caps the draw at the full track
-     without capping the number: a balance over its limit is a real thing that
-     lib/finance.js deliberately does not clamp, and the percentage above stays
-     honest about it — 112% in text, a full bar underneath, because there is no
-     more bar to draw. */
+  /* Caps the drawn width at the track without capping the value (over-limit
+     is real). */
   width: min(calc(var(--fill) * 100%), 100%);
   background: var(--progress);
 }
@@ -223,12 +176,7 @@
   background: var(--debt);
 }
 
-/* The 30% line, drawn across the track at the ratio the component passes in.
-
-   --text at full strength because it is the one value legible against all three
-   things it can sit on: the empty track, a green fill, and an orange one. It
-   also extends past the track top and bottom, which both makes it findable when
-   the fill is nowhere near it and stops it reading as a gap in the bar. */
+/* The 30% line, placed from the same constant the sentence below uses. */
 .usage__threshold {
   position: absolute;
   top: 0;

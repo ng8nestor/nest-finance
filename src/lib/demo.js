@@ -1,23 +1,10 @@
 import { toRow } from "./cardRow.js";
 
-// Sample cards for the demo at /demo, which runs the real dashboard with no
-// account and no Supabase calls. Nothing here is a real person's data.
-//
-// The four cards are chosen so every part of the dashboard has something to
-// show, and demo.test.js holds them to that:
-//
-//   - overall utilization above the 30% line, so the meter shows a warning
-//   - one card whose interest exceeds its minimum ("Balance growing" badge)
-//   - APRs and balances that sort differently under avalanche and snowball
-//   - minimums that clear the debt, so the simulator has a line to compare
-//
-// Issuer names are invented, so the demo doesn't imply anything about a real
-// bank's products or rates.
+// Sample cards for /demo, chosen so every dashboard feature has something to
+// show (see demo.test.js). Issuers are invented.
 
-// A calendar date `days` from `today`, as the "YYYY-MM-DD" a date column holds.
-// Relative rather than fixed, so the demo's due dates never sit in the past.
-// Calendar arithmetic, not days × 24h: across a DST change a 24-hour step from
-// local midnight lands at 23:00 the day before.
+// Calendar arithmetic, not days × 24h, which lands a day early across a DST
+// change.
 function dueIn(today, days) {
   const day = new Date(
     today.getFullYear(),

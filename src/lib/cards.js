@@ -2,87 +2,16 @@ import { supabase } from "./supabase.js";
 import { describeCardError } from "./cardErrors.js";
 import { toRow } from "./cardRow.js";
 
-// ===========================================================================
-// Every read and write of the credit_cards table.
-//
-// Components never call supabase.from("credit_cards") themselves. They call the
-// four functions below, which is what keeps the column list, the ordering, the
-// shape of the payload, and the error handling in one place instead of spread
-// across whichever screens happen to touch cards.
-//
-// ---------------------------------------------------------------------------
-// The return shape
-//
-// Each function resolves to an object holding the data and an `error` that is
-// either null or a sentence already safe to put on screen. The raw PostgrestError
-// stops here and never reaches a component — the same contract the auth actions
-// in AuthContext.jsx keep, for the same reason (see lib/authErrors.js).
-//
-// Nothing throws. A caller writes:
-//
-//   const { cards, error } = await listCards();
-//
-// and handles both outcomes with an `if`, rather than wrapping every call in a
-// try/catch and hoping the thing it caught has a `.message` worth showing.
-//
-// ---------------------------------------------------------------------------
-// Where user_id comes from, and why it is not in this file
-//
-// It is filled in by the database. The column carries `default auth.uid()`, so
-// Postgres reads the user id out of the JWT that PostgREST attaches to the
-// request and writes it itself. There is no user_id in any payload below, and
-// no import of the session here.
-//
-// This is worth doing rather than reading session.user.id and sending it along,
-// even though the insert policy — `with check (auth.uid() = user_id)` — would
-// reject a mismatched id anyway. Two reasons:
-//
-//   The client stops being able to express the wrong thing. A user_id sent from
-//   the browser is a value the browser chose, which means every insert path has
-//   to be checked for having chosen it correctly, and a refactor that reads the
-//   id from a stale closure produces a request the server is right to reject and
-//   the user has no way to understand. A value the client cannot send is a value
-//   that cannot be wrong.
-//
-//   Ownership ends up defined once. auth.uid() is already what all four RLS
-//   policies compare against; making it the default means the value written and
-//   the value checked come from the same function call on the same request,
-//   rather than from two places that have to agree.
-//
-// The failure mode is the good one. With no valid session auth.uid() is null,
-// the insert policy's `auth.uid() = user_id` evaluates to null rather than
-// true, and the row is refused (42501, mapped to "your session has expired")
-// instead of being quietly stored owned by nobody. The NOT NULL on the column
-// is a second line behind that, never reached in practice.
-//
-// ---------------------------------------------------------------------------
-// Units
-//
-// balance, credit_limit and min_due are dollar amounts. apr_pct is a percent
-// written the way it is spoken: 24.99 means 24.99%. Nothing in this file, or in
-// anything that reads from it, divides that by 100 — see lib/format.js.
-// ===========================================================================
+// Every read and write of credit_cards. Returns { data, error } with error as a
+// display-ready sentence; user_id is filled by the database (default
+// auth.uid()), never sent. See docs/NOTES.md#n201.
 
-// The columns any card-shaped result carries. Named explicitly rather than
-// select("*") so that adding a column to the table doesn't silently change what
-// every screen receives, and so the payload stays as small as the UI needs.
-//
-// user_id is left out on purpose: row-level security means every row that comes
-// back is already this user's, so returning the id would be shipping a fact the
-// client has no use for.
+// Explicit columns rather than select("*"); user_id is never returned.
 const COLUMNS =
   "id, name, issuer, balance, apr_pct, credit_limit, min_due, due_date, created_at";
 
-// Every card belonging to the signed-in user.
-//
-// There is no user_id filter in the query, and that is not an oversight: the
-// select policy adds `auth.uid() = user_id` to the statement inside Postgres,
-// so the filter exists — it is just enforced somewhere the browser cannot
-// remove it. A .eq("user_id", …) here would be a second copy of the same rule,
-// in the one place where it guarantees nothing.
-//
-// Newest first, so a card just added appears at the top of the list next to the
-// form that created it rather than below however many rows already exist.
+// No user_id filter: RLS adds it inside Postgres, where the browser can't
+// remove it.
 export async function listCards() {
   const { data, error } = await supabase
     .from("credit_cards")
@@ -96,12 +25,7 @@ export async function listCards() {
   return { cards: data, error: null };
 }
 
-// Adds a card. See the note above on user_id: it is absent here on purpose.
-//
-// The insert selects the row back because the database fills in more than it
-// was sent — the id, created_at, and user_id — and returning the stored row
-// lets the caller add it to a list without re-fetching or guessing at values it
-// does not have.
+// Select the row back to get the database-filled fields.
 export async function createCard(fields) {
   const { data, error } = await supabase
     .from("credit_cards")
@@ -114,18 +38,7 @@ export async function createCard(fields) {
   return { card: data, error: null };
 }
 
-// Edits one card.
-//
-// Same reasoning as the list: no user_id in the payload and no user_id in the
-// filter. The update policy restricts the statement to rows this user owns, so
-// an id belonging to someone else matches nothing — and because a Postgres
-// UPDATE policy with no WITH CHECK clause reuses its USING expression for the
-// new row as well, a request cannot hand a card to another user either.
-//
-// Matching nothing is reported rather than passed over. Without .single() an
-// update that touched no rows resolves successfully with an empty array, and
-// the screen would show a save that never happened; .single() turns that into
-// PGRST116, which describeCardError renders as "that card isn't there any more".
+// .single() turns "matched no row" into an error instead of a silent success.
 export async function updateCard(id, fields) {
   const { data, error } = await supabase
     .from("credit_cards")
@@ -139,13 +52,7 @@ export async function updateCard(id, fields) {
   return { card: data, error: null };
 }
 
-// Removes one card, permanently.
-//
-// The trailing select is doing the same job it does on update. A delete that
-// matches no row — already gone, or never this user's — is not an error in SQL;
-// it simply affects zero rows and returns 200. Asking for the deleted row back
-// with .single() is what separates "removed it" from "there was nothing there",
-// so the UI can say which happened instead of reporting success either way.
+// .select().single() distinguishes "deleted" from "nothing was there".
 export async function deleteCard(id) {
   const { error } = await supabase
     .from("credit_cards")
