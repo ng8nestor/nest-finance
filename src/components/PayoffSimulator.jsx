@@ -1,23 +1,28 @@
-import { useId, useMemo, useState } from "react";
 import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceDot,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { monthsFromNow, simulatePayoff } from "../lib/finance.js";
-import {
-  formatCompactCurrency,
-  formatCurrency,
-  formatMonth,
-} from "../lib/format.js";
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { simulatePayoff } from "../lib/finance.js";
+import { formatCurrency, formatMonth } from "../lib/format.js";
 import { payoffHeadline, payoffSubtitle } from "../lib/payoffCopy.js";
+import {
+  MINIMUMS_ONLY,
+  MONTHS_PER_YEAR,
+  WITH_EXTRA,
+  monthName,
+  yearTicks,
+} from "../lib/payoffChart.js";
 import "./PayoffSimulator.css";
+
+// Recharts is most of the dashboard's JavaScript, so the plot is its own
+// chunk, requested only when the chart nears the viewport. Requesting it on
+// mount still competed with the first paint on a slow connection.
+const PayoffChart = lazy(() => import("./PayoffChart.jsx"));
 
 // The payoff simulator: the one part of the dashboard that asks a question
 // rather than stating a fact, so it comes last. See docs/NOTES.md#n125.
@@ -29,14 +34,6 @@ const EXTRA_STEP = 25;
 
 // Starts at $100, not $0: at $0 the panel has nothing to show.
 const DEFAULT_EXTRA = 100;
-
-// Series defined once so the line, legend and tooltip agree.
-// Colours are the validated chart pair from tokens.css.
-const WITH_EXTRA = { key: "withExtra", color: "var(--chart-plan)" };
-const MINIMUMS_ONLY = { key: "minimumsOnly", color: "var(--chart-baseline)" };
-
-// A year, for the axis ticks below.
-const MONTHS_PER_YEAR = 12;
 
 // One row per month; a series that has cleared reports null so its line stops.
 function toChartRows(withExtra, minimumsOnly) {
@@ -57,51 +54,11 @@ function toChartRows(withExtra, minimumsOnly) {
   return rows;
 }
 
-// One tick per year. Each line's end is marked by its own dot and date, so the
-// axis doesn't need the final month.
-function yearTicks(span) {
-  const ticks = [];
-  for (let month = 0; month < span; month += MONTHS_PER_YEAR) ticks.push(month);
-  return ticks;
-}
-
-// "Month 14 · January 2028", the month a row of the chart stands for.
-function monthName(month, today) {
-  const date = formatMonth(monthsFromNow(today, month));
-  return month === 0 ? `Today · ${date}` : `Month ${month} · ${date}`;
-}
-
 // Yearly rows for the table view, plus each line's final month.
 function tableRows(rows, ends) {
   const months = new Set(yearTicks(rows.length));
   for (const end of ends) if (end !== null) months.add(end);
   return [...months].sort((a, b) => a - b).map((month) => rows[month]);
-}
-
-// Custom tooltip so its type and colours come from the tokens. Values lead
-// and series names follow, each keyed by a short line like the legend.
-function ChartTooltip({ active, payload, label, today }) {
-  if (!active || !payload?.length) return null;
-
-  return (
-    <div className="simulator__tooltip">
-      <p className="simulator__tooltip-month">{monthName(label, today)}</p>
-      {payload
-        .filter((entry) => entry.value !== null && entry.value !== undefined)
-        .map((entry) => (
-          <p className="simulator__tooltip-row" key={entry.dataKey}>
-            <span
-              className="simulator__key"
-              style={{ background: entry.stroke }}
-            />
-            <span className="simulator__tooltip-value">
-              {formatCurrency(entry.value)}
-            </span>
-            <span className="simulator__tooltip-label">{entry.name}</span>
-          </p>
-        ))}
-    </div>
-  );
 }
 
 // Figure first, label under it: the row is scanned for numbers.
@@ -138,6 +95,30 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
 
   // The month the keyboard crosshair is on; null when the chart isn't focused.
   const [focusMonth, setFocusMonth] = useState(null);
+
+  // Whether to load the plot yet: once the chart is within a screen of the
+  // viewport. Without IntersectionObserver, load it straight away.
+  const chartRef = useRef(null);
+  const [chartWanted, setChartWanted] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+
+  useEffect(() => {
+    const node = chartRef.current;
+    if (chartWanted || !node) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setChartWanted(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "100% 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  });
 
   const withExtra = useMemo(
     () => simulatePayoff(cards, extra, strategy),
@@ -408,6 +389,7 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
               one. The SVG itself is hidden; the summary describes it. */}
           <div
             className="simulator__chart"
+            ref={chartRef}
             role="group"
             aria-label="Payoff chart"
             aria-describedby={`${chartId}-summary ${chartId}-keys`}
@@ -425,130 +407,23 @@ function PayoffSimulator({ cards, loading, error, strategy }) {
             </p>
 
             <div className="simulator__plot" aria-hidden="true">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={rows}
-                  margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
-                  // Off: Recharts' layer makes the SVG a role=application tab
-                  // stop with no name. Keyboard reading is handled above. See
-                  // docs/NOTES.md#n140.
-                  accessibilityLayer={false}
-                >
-                  {/* Solid hairlines, horizontal only: the question is "how
-                      much is left". */}
-                  <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
-                  <XAxis
-                    dataKey="month"
-                    type="number"
-                    domain={[0, lastMonth]}
-                    ticks={yearTicks(rows.length)}
-                    tickFormatter={(month) => String(month / MONTHS_PER_YEAR)}
-                    stroke="var(--border-strong)"
-                    tickLine={false}
-                    // Type is set in the stylesheet, on the <text> these
-                    // produce.
-                    tick={{ className: "simulator__tick" }}
+              {/* Recharts loads in its own chunk, after the bleed meter has
+                  painted. The box keeps its height meanwhile, so nothing shifts. */}
+              <Suspense fallback={null}>
+                {chartWanted && (
+                  <PayoffChart
+                    rows={rows}
+                    lastMonth={lastMonth}
+                    today={today}
+                    showBaseline={showBaseline}
+                    withExtraName={withExtraName}
+                    planEnd={planEnd}
+                    baseEnd={baseEnd}
+                    focusMonth={focusMonth}
+                    focusRow={focusRow}
                   />
-                  <YAxis
-                    tickFormatter={formatCompactCurrency}
-                    axisLine={false}
-                    tickLine={false}
-                    width={48}
-                    tick={{ className: "simulator__tick" }}
-                  />
-                  <Tooltip
-                    content={<ChartTooltip today={today} />}
-                    cursor={{ stroke: "var(--text-muted)", strokeWidth: 1 }}
-                    isAnimationActive={false}
-                  />
-
-                  {/* The baseline first, so the plan sits on top where they
-                      meet. */}
-                  {showBaseline && (
-                    <Line
-                      type="monotone"
-                      dataKey={MINIMUMS_ONLY.key}
-                      name="Minimums only"
-                      stroke={MINIMUMS_ONLY.color}
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      dot={false}
-                      activeDot={{
-                        r: 4,
-                        stroke: "var(--chart-surface)",
-                        strokeWidth: 2,
-                      }}
-                      isAnimationActive={false}
-                    />
-                  )}
-
-                  <Line
-                    type="monotone"
-                    dataKey={WITH_EXTRA.key}
-                    name={withExtraName}
-                    stroke={WITH_EXTRA.color}
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    dot={false}
-                    activeDot={{
-                      r: 4,
-                      stroke: "var(--chart-surface)",
-                      strokeWidth: 2,
-                    }}
-                    // No tween: the chart redraws on every slider step.
-                    isAnimationActive={false}
-                  />
-
-                  {/* Where each line reaches $0: an 8px dot with a 2px ring
-                      in the surface colour. Dates are in the legend. */}
-                  {baseEnd !== null && (
-                    <ReferenceDot
-                      x={baseEnd}
-                      y={0}
-                      r={4}
-                      fill={MINIMUMS_ONLY.color}
-                      stroke="var(--chart-surface)"
-                      strokeWidth={2}
-                    />
-                  )}
-                  {planEnd !== null && (
-                    <ReferenceDot
-                      x={planEnd}
-                      y={0}
-                      r={4}
-                      fill={WITH_EXTRA.color}
-                      stroke="var(--chart-surface)"
-                      strokeWidth={2}
-                    />
-                  )}
-
-                  {/* The keyboard crosshair. */}
-                  {focusRow && (
-                    <ReferenceLine
-                      x={focusMonth}
-                      stroke="var(--text-muted)"
-                      strokeWidth={1}
-                    />
-                  )}
-                  {focusRow &&
-                    [WITH_EXTRA, MINIMUMS_ONLY].map((series) =>
-                      focusRow[series.key] === null ||
-                      (series === MINIMUMS_ONLY && !showBaseline) ? null : (
-                        <ReferenceDot
-                          key={series.key}
-                          x={focusMonth}
-                          y={focusRow[series.key]}
-                          r={4}
-                          fill={series.color}
-                          stroke="var(--chart-surface)"
-                          strokeWidth={2}
-                        />
-                      ),
-                    )}
-                </LineChart>
-              </ResponsiveContainer>
+                )}
+              </Suspense>
             </div>
 
             {/* The keyboard readout: the same content as the hover tooltip,
