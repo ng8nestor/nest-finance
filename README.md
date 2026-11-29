@@ -18,7 +18,7 @@ A redesign so nest reads as the same brand as [my portfolio](https://nestor-gonz
 
 ### Measured results
 
-Lighthouse 13.6 on a local production build, median of 3 runs per page and form factor, with the same script before and after ([`scripts/design/lighthouse.mjs`](scripts/design/lighthouse.mjs); raw numbers in [`before`](docs/design/before/lighthouse.json) and [`after`](docs/design/after/lighthouse.json)).
+Lighthouse 13.6 on a local production build, median of 3 runs per page and form factor, with the same script before and after ([`scripts/design/lighthouse.mjs`](scripts/design/lighthouse.mjs); raw numbers in [`before`](docs/design/before/lighthouse.json), [`after the redesign`](docs/design/after/lighthouse.json) and [`after the chart split`](docs/design/lazy-chart/lighthouse.json)). The table shows before against the final, shipped state.
 
 | Page                   | Form factor | Performance  | Accessibility | Best practices | SEO          | LCP           |
 | ---------------------- | ----------- | ------------ | ------------- | -------------- | ------------ | ------------- |
@@ -26,8 +26,10 @@ Lighthouse 13.6 on a local production build, median of 3 runs per page and form 
 | Landing `/`            | desktop     | 100          | 100           | 100            | **92 → 100** | 0.6 s → 0.2 s |
 | Log in `/login`        | mobile      | 100          | 100           | 100            | **92 → 100** | 1.4 s → 0.8 s |
 | Log in `/login`        | desktop     | 100          | 100           | 100            | **92 → 100** | 0.4 s → 0.2 s |
-| Demo dashboard `/demo` | mobile      | **90 → 94**  | 100           | 100            | **92 → 100** | 3.6 s → 3.1 s |
-| Demo dashboard `/demo` | desktop     | 100          | 100           | 100            | **92 → 100** | 0.8 s → 0.7 s |
+| Demo dashboard `/demo` | mobile      | **90 → 98**  | 100           | 100            | **92 → 100** | 3.6 s → 2.4 s |
+| Demo dashboard `/demo` | desktop     | 100          | 100           | 100            | **92 → 100** | 0.8 s → 0.5 s |
+
+The demo dashboard's mobile load time came from two steps. The redesign took it from 3.6 s to 3.1 s. Then Recharts moved into its own chunk, requested only when the chart nears the viewport, which took it to 2.4 s: requesting the chunk on mount had still competed with the first paint on a slow connection.
 
 Accessibility was already 100 before the refresh and stayed there. Lighthouse runs a subset of automated checks and can't evaluate a chart, so the chart work below is listed separately.
 
