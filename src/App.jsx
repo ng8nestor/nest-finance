@@ -12,6 +12,7 @@ import NotFound from "./pages/NotFound.jsx";
 // and Recharts is most of the bundle — so the landing and auth pages, which a
 // first-time visitor sees before anything else, no longer download it.
 const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
+const DemoDashboard = lazy(() => import("./pages/DemoDashboard.jsx"));
 
 // ---------------------------------------------------------------------------
 // Why the project needs vercel.json
@@ -96,6 +97,15 @@ function App() {
                     <Dashboard />
                   </Suspense>
                 </ProtectedRoute>
+              }
+            />
+            {/* Public on purpose: sample data, no account, no Supabase calls. */}
+            <Route
+              path="/demo"
+              element={
+                <Suspense fallback={null}>
+                  <DemoDashboard />
+                </Suspense>
               }
             />
             <Route path="*" element={<NotFound />} />

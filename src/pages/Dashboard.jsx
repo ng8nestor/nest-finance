@@ -7,23 +7,16 @@ import { usePayoffStrategy } from "../hooks/usePayoffStrategy.js";
 import { orderCards } from "../lib/payoff.js";
 import "./Dashboard.css";
 
-// The page at "/dashboard", rendered only inside <ProtectedRoute>.
+// The dashboard's layout, given the cards and the ways to change them.
 //
-// It no longer touches the auth context at all. The two things that needed it —
-// the address you are signed in as and the way to sign out — now live in the
-// persistent header, where they are reachable from every screen rather than
-// from the bottom of this one. What is left here is the debt: a figure, a
-// choice, a list, and a question about them, in that order.
-function Dashboard() {
-  // One request, two readers. The summary and the list are computed from the
-  // same array in the same render, so the total above can never describe a set
-  // of cards different from the one below it — see hooks/useCards.js for why
-  // that is worth lifting the fetch out of CardList for.
-  //
-  // `error` is still renamed on the way out even though the sign-out failure it
-  // used to share this page with has moved up to the header. The name says what
-  // the failure was about rather than that it is the only one here, which is
-  // what keeps it right if a second one ever arrives.
+// Split from where the cards come from so the same screen can run on two
+// sources: the signed-in user's rows from Supabase (Dashboard, below) and the
+// in-memory sample set at /demo (pages/DemoDashboard.jsx). `cardsState` is the
+// object useCards() returns; useDemoCards() returns the same shape.
+//
+// `notice` is an optional element rendered under the title — the demo uses it
+// to say the figures are sample data.
+export function DashboardView({ cardsState, notice = null }) {
   const {
     cards,
     loading,
@@ -32,7 +25,7 @@ function Dashboard() {
     create,
     update,
     remove,
-  } = useCards();
+  } = cardsState;
 
   // Which order the list is in, remembered between visits — see
   // hooks/usePayoffStrategy.js for why that lives in localStorage rather than
@@ -60,6 +53,8 @@ function Dashboard() {
           on every screen now, and a second one here would be the same brand
           twice in the top two hundred pixels of the page. */}
       <h1 className="dashboard__title">Dashboard</h1>
+
+      {notice}
 
       {/* Above the list, and first on the page after its title, because it is
           the answer to the question someone opens this screen with. The list
@@ -113,6 +108,12 @@ function Dashboard() {
       />
     </main>
   );
+}
+
+// The page at "/dashboard", rendered only inside <ProtectedRoute>: the same
+// layout, fed by the signed-in user's cards.
+function Dashboard() {
+  return <DashboardView cardsState={useCards()} />;
 }
 
 export default Dashboard;
