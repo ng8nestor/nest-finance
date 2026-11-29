@@ -71,3 +71,9 @@
    rather than the rectangle is what settled which of the two was the app's real
    language — it was already the majority, and it is the shape that suits
    Nunito's round counters and the nest mark. */
+
+/* Says what the demo button costs (nothing) without lengthening its label. */
+.landing__note {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}

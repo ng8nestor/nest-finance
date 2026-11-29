@@ -4,7 +4,7 @@
 
 A debt dashboard that tells you, in dollars, what carrying your credit card balances costs you every month.
 
-**Live demo → [nest-finance-nine.vercel.app](https://nest-finance-nine.vercel.app)**
+**Live demo → [nest-finance-nine.vercel.app/demo](https://nest-finance-nine.vercel.app/demo)**, with sample data and no account needed.
 
 ![nest demo](docs/demo.gif)
 
@@ -17,6 +17,7 @@ The answer is the **interest bleed meter**, the number at the top of the dashboa
 ## Features (v0.1)
 
 - Email/password auth via Supabase, with a protected `/dashboard` route.
+- A public `/demo` route that runs the real dashboard on in-memory sample cards. It makes no Supabase calls, and edits reset on reload.
 - Card CRUD — name, issuer, balance, APR, credit limit, minimum due, due date — validated client-side against the same rules the table's CHECK constraints enforce.
 - Interest bleed meter: monthly and annual interest across all cards, with an animated count-up on the headline figure (the only animation in the app; disabled under `prefers-reduced-motion`).
 - Overall credit utilization, drawn against the 30% threshold lenders look for, computed as total balances over total limits rather than as an average of per-card ratios.
