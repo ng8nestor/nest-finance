@@ -62,6 +62,12 @@ node scripts/design/lighthouse.mjs docs/design/after
 node scripts/design/screenshots.mjs docs/design/after http://localhost:4173
 ```
 
+The demo GIF at the top of this README is recorded the same way, by a scripted tour in headless Chrome encoded with ffmpeg (it fails if the result is over 4 MB):
+
+```bash
+node scripts/design/record-demo.mjs docs/demo.gif http://localhost:4173
+```
+
 ## What it's for
 
 Most budgeting apps look backwards: they categorize what you already spent and show you a pie chart of it. That's a useful thing to know and a bad thing to act on, because the money you spent is gone. nest asks a different question — what is your debt costing you _right now_, before you do anything at all?
