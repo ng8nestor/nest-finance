@@ -28,21 +28,24 @@ function Landing() {
       </h1>
       <p className="landing__tagline">{SITE_TAGLINE}</p>
 
-      {/* The only way into the app. <nav> rather than a bare <div>: it is a set
-          of navigation links, so a screen reader can jump straight to it, and
-          the aria-label distinguishes it from any other nav added later.
+      {/* <nav> so a screen reader can jump straight to the ways in.
 
-          Sign up carries the accent fill and log in the outlined treatment —
-          the same two-tier button language used on the auth pages, so the
-          weight of each control matches what it does. */}
-      <nav className="landing__actions" aria-label="Account">
+          The demo carries the accent fill: most first-time visitors want to
+          see the product before making an account, and the demo needs neither
+          an email nor a confirmation link. Log in and Sign up share the
+          outlined treatment, one tier down. */}
+      <nav className="landing__actions" aria-label="Get started">
+        <Link className="button button--primary" to="/demo">
+          Try the demo
+        </Link>
+        <Link className="button button--secondary" to="/signup">
+          Sign up
+        </Link>
         <Link className="button button--secondary" to="/login">
           Log in
         </Link>
-        <Link className="button button--primary" to="/signup">
-          Sign up
-        </Link>
       </nav>
+      <p className="landing__note">Sample cards, no account needed.</p>
     </main>
   );
 }
