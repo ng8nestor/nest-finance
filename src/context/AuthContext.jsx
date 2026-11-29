@@ -94,11 +94,22 @@ export function AuthProvider({ children }) {
     // Read back whatever session localStorage is holding, refreshing the token
     // first if it has expired. Resolving with { session: null } is a normal
     // answer — it means nobody is signed in — not an error condition.
-    supabase.auth.getSession().then(({ data }) => {
-      if (cancelled) return;
-      setSession(data.session);
-      setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (cancelled) return;
+        setSession(data.session);
+        setLoading(false);
+      })
+      .catch(() => {
+        // A rejected restore (storage blocked, a thrown network error) must
+        // still end the loading state. Otherwise ProtectedRoute renders null
+        // forever and the dashboard is a blank page with no way out; treating
+        // it as signed out sends the person to /login, where they can recover.
+        if (cancelled) return;
+        setSession(null);
+        setLoading(false);
+      });
 
     // --- Path 2: listen --------------------------------------------------
     // Every subsequent change in auth state arrives through this callback:
