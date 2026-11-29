@@ -10,29 +10,15 @@
          16/32px for the tab without shipping a megabyte to do it. -->
     <link rel="icon" type="image/png" href="/brand/nest-favicon.png" />
 
-    <!-- Fonts.
-         preconnect opens the TCP + TLS handshake to both Google Fonts hosts
-         while the HTML is still parsing, so the stylesheet request below and
-         the font files it points at don't each pay for a cold connection. Two
-         hosts are needed because the CSS and the font binaries are served from
-         different origins: googleapis.com returns the @font-face rules,
-         gstatic.com returns the .woff2 files. The gstatic hint needs crossorigin
-         because fonts are fetched in CORS mode — without it the browser opens a
-         second, separate connection and the hint is wasted.
-
-         display=swap renders text immediately in the fallback stack and swaps in
-         Nunito/DM Mono when they arrive. The alternative, the browser's default
-         block behaviour, leaves the page blank for up to three seconds on a slow
-         connection. A brief reflow is a better trade than invisible text.
-
-         Weights are pinned to the four we use (Nunito 400/500/600/700) and the
-         two DM Mono needs (400/500) so we aren't downloading faces nothing
-         references. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Self-hosted fonts (see src/styles/tokens.css). Only the UI face is
+         preloaded: it renders every screen. The italic accent face appears in
+         one phrase on the landing page and loads on demand. -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Nunito:wght@400;500;600;700&display=swap"
+      rel="preload"
+      href="/fonts/inter-tight-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
 
     <title>nest — what your credit card debt costs you every month</title>
@@ -40,7 +26,7 @@
       name="description"
       content="A debt dashboard that shows, in dollars, what carrying your credit card balances costs each month, and simulates how extra payments change your debt-free date."
     />
-    <meta name="theme-color" content="#0a0a0c" />
+    <meta name="theme-color" content="#000000" />
 
     <!-- Link previews (Slack, LinkedIn, iMessage) read these rather than the
          page, since the page is an empty div until JavaScript runs. -->
