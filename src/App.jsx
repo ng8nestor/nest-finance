@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
@@ -5,8 +6,12 @@ import SiteHeader from "./components/SiteHeader.jsx";
 import Landing from "./pages/Landing.jsx";
 import Login from "./pages/Login.jsx";
 import Signup from "./pages/Signup.jsx";
-import Dashboard from "./pages/Dashboard.jsx";
 import NotFound from "./pages/NotFound.jsx";
+
+// The dashboard is loaded on demand. It is the only route that draws a chart,
+// and Recharts is most of the bundle — so the landing and auth pages, which a
+// first-time visitor sees before anything else, no longer download it.
+const Dashboard = lazy(() => import("./pages/Dashboard.jsx"));
 
 // ---------------------------------------------------------------------------
 // Why the project needs vercel.json
@@ -84,7 +89,12 @@ function App() {
               path="/dashboard"
               element={
                 <ProtectedRoute>
-                  <Dashboard />
+                  {/* null fallback, for the same reason ProtectedRoute renders
+                      null while auth restores: the chunk is small and cached
+                      after the first visit, so a spinner would only flash. */}
+                  <Suspense fallback={null}>
+                    <Dashboard />
+                  </Suspense>
                 </ProtectedRoute>
               }
             />

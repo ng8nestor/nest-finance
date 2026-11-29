@@ -1,5 +1,7 @@
 # nest
 
+[![CI](https://github.com/ng8nestor/nest-finance/actions/workflows/ci.yml/badge.svg)](https://github.com/ng8nestor/nest-finance/actions/workflows/ci.yml)
+
 A debt dashboard that tells you, in dollars, what carrying your credit card balances costs you every month.
 
 **Live demo → [nest-finance-nine.vercel.app](https://nest-finance-nine.vercel.app)**
@@ -119,6 +121,17 @@ npm run dev
 ```
 
 Vite reads `.env.local` once at startup, so restart the dev server after editing it. Missing variables throw a named error at boot rather than an opaque failure on first login.
+
+### Scripts
+
+| Command         | What it does                                                        |
+| --------------- | ------------------------------------------------------------------- |
+| `npm run dev`   | Vite dev server with HMR.                                           |
+| `npm test`      | Vitest unit tests for the finance math, formatters, and error copy. |
+| `npm run lint`  | ESLint, including the React Hooks rules.                            |
+| `npm run build` | Production build; the dashboard is a separate lazily-loaded chunk.  |
+
+All four run in CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) on every pull request.
 
 ## Roadmap
 
