@@ -8,65 +8,13 @@ A debt dashboard that tells you, in dollars, what carrying your credit card bala
 
 ![nest demo](docs/demo.gif)
 
-## Design refresh (v2)
+## Highlights
 
-A redesign so nest reads as the same brand as [my portfolio](https://nestor-gonzalez-portfolio.vercel.app/), built on a token-based design system drawn from three references: **Apple** (one focal element per screen, type does the work), **Stripe** (crisp hairlines, one radius scale, a single subtle gradient) and **Tesla** (bold minimal, big numbers: the bleed meter is set like a speedometer). Behavior and data are unchanged. The full case study, with tokens, the two directions considered and a decision table, is in [DESIGN.md](DESIGN.md).
-
-![Before and after, landing page and dashboard at 390px](docs/design/before-after.jpg)
-
-![Before and after, payoff simulator](docs/design/chart-before-after.jpg)
-
-### Measured results
-
-Lighthouse 13.6 on a local production build, median of 3 runs per page and form factor, with the same script before and after ([`scripts/design/lighthouse.mjs`](scripts/design/lighthouse.mjs); raw numbers in [`before`](docs/design/before/lighthouse.json), [`after the redesign`](docs/design/after/lighthouse.json) and [`after the chart split`](docs/design/lazy-chart/lighthouse.json)). The table shows before against the final, shipped state.
-
-| Page                   | Form factor | Performance  | Accessibility | Best practices | SEO          | LCP           |
-| ---------------------- | ----------- | ------------ | ------------- | -------------- | ------------ | ------------- |
-| Landing `/`            | mobile      | **93 → 100** | 100           | 100            | **92 → 100** | 2.7 s → 0.8 s |
-| Landing `/`            | desktop     | 100          | 100           | 100            | **92 → 100** | 0.6 s → 0.2 s |
-| Log in `/login`        | mobile      | 100          | 100           | 100            | **92 → 100** | 1.4 s → 0.8 s |
-| Log in `/login`        | desktop     | 100          | 100           | 100            | **92 → 100** | 0.4 s → 0.2 s |
-| Demo dashboard `/demo` | mobile      | **90 → 98**  | 100           | 100            | **92 → 100** | 3.6 s → 2.4 s |
-| Demo dashboard `/demo` | desktop     | 100          | 100           | 100            | **92 → 100** | 0.8 s → 0.5 s |
-
-The demo dashboard's mobile load time came from two steps. The redesign took it from 3.6 s to 3.1 s. Then Recharts moved into its own chunk, requested only when the chart nears the viewport, which took it to 2.4 s: requesting the chunk on mount had still competed with the first paint on a slow connection.
-
-Accessibility was already 100 before the refresh and stayed there. Lighthouse runs a subset of automated checks and can't evaluate a chart, so the chart work below is listed separately.
-
-### What changed
-
-- **One token file, two layers.** `src/styles/tokens.css` holds primitives (the portfolio's black "stage" palette, fog greys, green, orange) and the semantic roles components read (surfaces, text, accent, debt, chart, meter, type, space, radius, motion). Components use no raw colour, size or duration.
-- **Type.** Inter Tight and Newsreader, the portfolio's faces, self-hosted as Latin-subset `woff2` instead of a render-blocking Google Fonts stylesheet. Sentence-case labels replace letter-spaced capitals.
-- **The bleed meter** is the one focal element: a white numeral sized to its panel with container query units, so a four-digit figure still fits a 320px screen. The count-up is the app's one signature animation; hover/focus colour fades are the only other motion, and both are off under `prefers-reduced-motion`.
-- **The payoff chart as a data-viz showcase:**
-  - The title states the finding ("$100 more a month clears your cards 26 months sooner"), computed for every case and unit-tested; the subtitle names the measure.
-  - Axis titles, yearly ticks, solid hairline gridlines, 2px lines, and ringed end dots where each line reaches $0.
-  - Series colours that pass a colorblind-safety check (protan/deutan ΔE 9.0, lightness band and contrast against the chart surface). The previous pair passed only narrowly and sat outside the dark-mode lightness band.
-  - Identity never by colour alone: a line-key legend carries each payoff month.
-  - Keyboard-readable: the chart takes focus, arrow keys move a crosshair month by month, and a live readout announces both balances. A text summary and a "Show as a table" view cover screen readers and anyone who can't hover.
-- **The utilisation bar** is a real `role="meter"` with value text, a labelled 30% tick, and its status in words.
-- **Wordmark:** the 123 KB PNG became an 11.5 KB SVG traced from it, drawn in `currentColor`.
-- **Verified, not eyeballed:** every visible text node measured at 4.5:1 or better against its actual background, every interactive element at least 48px tall, and no horizontal scroll at 320px, across the landing, auth, 404 and demo pages (with the table and add-card form open).
-
-### Reproduce
-
-```bash
-npm run build && npx vite preview --port 4173
-```
-
-```bash
-node scripts/design/lighthouse.mjs docs/design/after
-```
-
-```bash
-node scripts/design/screenshots.mjs docs/design/after http://localhost:4173
-```
-
-The demo GIF at the top of this README is recorded the same way, by a scripted tour in headless Chrome encoded with ffmpeg (it fails if the result is over 4 MB):
-
-```bash
-node scripts/design/record-demo.mjs docs/demo.gif http://localhost:4173
-```
+- **Try it without an account.** The [live demo](https://nest-finance-nine.vercel.app/demo) runs the real dashboard on sample cards.
+- **Security lives in the database.** Postgres row-level security keeps each user's cards private, and the browser never sends a user id.
+- **Tested money math.** Every calculation is a pure function in one file, covered by 128 unit tests that run in GitHub Actions on every pull request.
+- **Accessible data visualization.** The payoff chart states its finding in the title, uses colorblind-checked colors, and can be read with the keyboard or as a table.
+- **Measured performance.** On the mobile demo dashboard, Lighthouse performance went from 90 to 98 and load time (LCP) from 3.6 s to 2.4 s, with accessibility at 100.
 
 ## What it's for
 
@@ -159,9 +107,73 @@ Each iteration: charge interest on every balance, pay each card's minimum capped
 
 Termination is checked up front, not discovered by the loop. The monthly outlay is constant (freed minimums are recycled), so if it doesn't exceed the first month's interest the balance grows forever; that returns `clears: false` with null figures, which the UI states in words. When it does exceed, the balance strictly falls and the loop provably ends. A 600-month cap sits behind that as a backstop.
 
+## Design refresh (v2)
+
+A redesign so nest reads as the same brand as [my portfolio](https://nestor-gonzalez-portfolio.vercel.app/), built on a token-based design system drawn from three references: **Apple** (one focal element per screen, type does the work), **Stripe** (crisp hairlines, one radius scale, a single subtle gradient) and **Tesla** (bold minimal, big numbers: the bleed meter is set like a speedometer). Behavior and data are unchanged. The full case study, with tokens, the two directions considered and a decision table, is in [DESIGN.md](DESIGN.md).
+
+![Before and after, landing page and dashboard at 390px](docs/design/before-after.jpg)
+
+![Before and after, payoff simulator](docs/design/chart-before-after.jpg)
+
+### Measured results
+
+Lighthouse 13.6 on a local production build, median of 3 runs per page and form factor, with the same script before and after ([`scripts/design/lighthouse.mjs`](scripts/design/lighthouse.mjs); raw numbers in [`before`](docs/design/before/lighthouse.json), [`after the redesign`](docs/design/after/lighthouse.json) and [`after the chart split`](docs/design/lazy-chart/lighthouse.json)). The table shows before against the final, shipped state.
+
+| Page                   | Form factor | Performance  | Accessibility | Best practices | SEO          | LCP           |
+| ---------------------- | ----------- | ------------ | ------------- | -------------- | ------------ | ------------- |
+| Landing `/`            | mobile      | **93 → 100** | 100           | 100            | **92 → 100** | 2.7 s → 0.8 s |
+| Landing `/`            | desktop     | 100          | 100           | 100            | **92 → 100** | 0.6 s → 0.2 s |
+| Log in `/login`        | mobile      | 100          | 100           | 100            | **92 → 100** | 1.4 s → 0.8 s |
+| Log in `/login`        | desktop     | 100          | 100           | 100            | **92 → 100** | 0.4 s → 0.2 s |
+| Demo dashboard `/demo` | mobile      | **90 → 98**  | 100           | 100            | **92 → 100** | 3.6 s → 2.4 s |
+| Demo dashboard `/demo` | desktop     | 100          | 100           | 100            | **92 → 100** | 0.8 s → 0.5 s |
+
+The demo dashboard's mobile load time came from two steps. The redesign took it from 3.6 s to 3.1 s. Then Recharts moved into its own chunk, requested only when the chart nears the viewport, which took it to 2.4 s: requesting the chunk on mount had still competed with the first paint on a slow connection.
+
+Accessibility was already 100 before the refresh and stayed there. Lighthouse runs a subset of automated checks and can't evaluate a chart, so the chart work below is listed separately.
+
+### What changed
+
+- **One token file, two layers.** `src/styles/tokens.css` holds primitives (the portfolio's black "stage" palette, fog greys, green, orange) and the semantic roles components read (surfaces, text, accent, debt, chart, meter, type, space, radius, motion). Components use no raw colour, size or duration.
+- **Type.** Inter Tight and Newsreader, the portfolio's faces, self-hosted as Latin-subset `woff2` instead of a render-blocking Google Fonts stylesheet. Sentence-case labels replace letter-spaced capitals.
+- **The bleed meter** is the one focal element: a white numeral sized to its panel with container query units, so a four-digit figure still fits a 320px screen. The count-up is the app's one signature animation; hover/focus colour fades are the only other motion, and both are off under `prefers-reduced-motion`.
+- **The payoff chart as a data-viz showcase:**
+  - The title states the finding ("$100 more a month clears your cards 26 months sooner"), computed for every case and unit-tested; the subtitle names the measure.
+  - Axis titles, yearly ticks, solid hairline gridlines, 2px lines, and ringed end dots where each line reaches $0.
+  - Series colours that pass a colorblind-safety check (protan/deutan ΔE 9.0, lightness band and contrast against the chart surface). The previous pair passed only narrowly and sat outside the dark-mode lightness band.
+  - Identity never by colour alone: a line-key legend carries each payoff month.
+  - Keyboard-readable: the chart takes focus, arrow keys move a crosshair month by month, and a live readout announces both balances. A text summary and a "Show as a table" view cover screen readers and anyone who can't hover.
+- **The utilisation bar** is a real `role="meter"` with value text, a labelled 30% tick, and its status in words.
+- **Wordmark:** the 123 KB PNG became an 11.5 KB SVG traced from it, drawn in `currentColor`.
+- **Verified, not eyeballed:** every visible text node measured at 4.5:1 or better against its actual background, every interactive element at least 48px tall, and no horizontal scroll at 320px, across the landing, auth, 404 and demo pages (with the table and add-card form open).
+
+### Reproduce
+
+```bash
+npm run build && npx vite preview --port 4173
+```
+
+```bash
+node scripts/design/lighthouse.mjs docs/design/after
+```
+
+```bash
+node scripts/design/screenshots.mjs docs/design/after http://localhost:4173
+```
+
+The demo GIF at the top of this README is recorded the same way, by a scripted tour in headless Chrome encoded with ffmpeg (it fails if the result is over 4 MB):
+
+```bash
+node scripts/design/record-demo.mjs docs/demo.gif http://localhost:4173
+```
+
 ## Engineering notes
 
 The code keeps short "why" comments; the longer reasoning behind them (units, rounding, the RLS ownership model, focus management, the count-up) lives in [`docs/NOTES.md`](docs/NOTES.md), linked from the comments that need it.
+
+## How it was built
+
+I built nest with AI coding agents (Claude Code). I scoped each step, reviewed every change, and merged it through a pull request with CI. The prompt for each step is in [docs/prompt-log.md](docs/prompt-log.md), and the reasoning behind the code is in [docs/NOTES.md](docs/NOTES.md).
 
 ## Running it locally
 
@@ -205,3 +217,9 @@ All four run in CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) on e
 - **v0.2** — Conscious Spending Plan (budget buckets) and the income/paycheck engine.
 - **v0.3** — Sinking funds, goals, and an emergency fund.
 - **Later** — The payment allocation engine, and an in-app AI assistant that reads real financial state and runs what-if scenarios.
+
+## About
+
+Built by **Nestor Gonzalez**, a Computer Science student at Montclair State University (B.S. expected January 2027). I'm looking for a full-time software engineering role.
+
+[Portfolio](https://nestor-gonzalez-portfolio.vercel.app) · [LinkedIn](https://www.linkedin.com/in/nestorgonzalez8) · ng8.nestor@gmail.com
