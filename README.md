@@ -12,7 +12,7 @@ A debt dashboard that tells you, in dollars, what carrying your credit card bala
 
 - **Try it without an account.** The [live demo](https://nest-finance-nine.vercel.app/demo) runs the real dashboard on sample cards.
 - **Security lives in the database.** Postgres row-level security keeps each user's cards private, and the browser never sends a user id.
-- **Tested money math.** Every calculation is a pure function in one file, covered by 128 unit tests that run in GitHub Actions on every pull request.
+- **Tested money math.** All of the money math is pure functions in one file (`src/lib/finance.js`), and 128 unit tests that run in GitHub Actions on every pull request.
 - **Accessible data visualization.** The payoff chart states its finding in the title, uses colorblind-checked colors, and can be read with the keyboard or as a table.
 - **Measured performance.** On the mobile demo dashboard, Lighthouse performance went from 90 to 98 and load time (LCP) from 3.6 s to 2.4 s, with accessibility at 100.
 
